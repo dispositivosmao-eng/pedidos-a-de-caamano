@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f7f3e9" />
+<title>A de Caamaño · Pedidos en mesa</title>
+<style>
+  :root{
+    --crema:#f7f3e9; --crema2:#efe9d9; --blanco:#fffdf7;
+    --oliva:#3d4a29; --oliva2:#55673a; --tinta:#15170f; --gris:#5d6153;
+    --linea:#e2dbc8; --oro:#c9a94e; --rojo:#a53a2a;
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--crema); color:var(--tinta);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:19px; line-height:1.35;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:620px;margin:0 auto;padding:0 18px}
+
+  /* ---------- cabecera cliente ---------- */
+  header.top{
+    position:sticky;top:0;z-index:20;background:rgba(247,243,233,.94);
+    backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--linea);
+  }
+  .top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand h1{
+    font-family:ui-serif,Georgia,"Times New Roman",serif;
+    font-size:23px;line-height:1.05;margin:0;font-weight:600;letter-spacing:.2px;white-space:nowrap
+  }
+  .brand p{margin:2px 0 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gris)}
+  .mark{width:34px;height:34px;flex:0 0 34px;border-radius:50% 50% 50% 8px;background:var(--oliva);position:relative}
+  .mark::after{content:"";position:absolute;inset:9px 9px 9px 9px;border-left:2px solid var(--crema);border-bottom:2px solid var(--crema);transform:rotate(-45deg);border-radius:2px}
+  .mesa-chip{
+    display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;
+    background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:8px 14px;min-height:48px;justify-content:center
+  }
+  .mesa-chip span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gris)}
+  .mesa-chip strong{font-size:19px}
+
+  /* ---------- pestañas ---------- */
+  nav.tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 0 12px;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{
+    flex:0 0 auto;font-size:17px;font-weight:600;padding:12px 18px;border-radius:999px;
+    border:1.5px solid var(--linea);background:var(--blanco);color:var(--tinta);min-height:48px
+  }
+  nav.tabs button.on{background:var(--oliva);border-color:var(--oliva);color:#fdfcf6}
+
+  /* ---------- lista de platos ---------- */
+  .cat-title{font-family:ui-serif,Georgia,serif;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--gris);margin:6px 0 4px}
+  ul.platos{list-style:none;margin:0;padding:0;border-top:1px solid var(--linea)}
+  ul.platos li{border-bottom:1px solid var(--linea)}
+  .plato{
+    width:100%;display:flex;align-items:center;gap:14px;padding:16px 2px;min-height:74px;text-align:left
+  }
+  .plato .txt{flex:1 1 auto;min-width:0}
+  .plato .n{display:block;font-size:21px;font-weight:600;line-height:1.25}
+  .plato .al{display:block;font-size:14px;color:#7c806f;letter-spacing:.08em;margin-top:3px}
+  .plato .precio{font-size:21px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .plato .mas{
+    flex:0 0 46px;width:46px;height:46px;border-radius:50%;background:var(--blanco);border:1.5px solid var(--oliva);
+    color:var(--oliva);font-size:26px;font-weight:500;display:flex;align-items:center;justify-content:center;line-height:1
+  }
+  .plato.en-cesta .mas{background:var(--oliva);color:#fff;border-color:var(--oliva)}
+  .plato .cant{
+    display:none;flex:0 0 auto;min-width:26px;height:26px;border-radius:999px;background:var(--oliva);color:#fff;
+    font-size:15px;font-weight:700;align-items:center;justify-content:center;padding:0 7px
+  }
+  .plato.en-cesta .cant{display:flex}
+
+  /* ---------- barra de cuenta ---------- */
+  .cartbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:var(--blanco);border-top:1px solid var(--linea);
+    box-shadow:0 -8px 24px rgba(40,45,25,.10);
+    padding:12px 0 calc(12px + env(safe-area-inset-bottom));
+    transform:translateY(120%);transition:transform .22s ease;
+  }
+  .cartbar.on{transform:translateY(0)}
+  .cartbar .in{max-width:620px;margin:0 auto;padding:0 18px;display:flex;align-items:center;gap:14px}
+  .cartbar .res{flex:1 1 auto;min-width:0}
+  .cartbar .lbl{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris)}
+  .cartbar .tot{font-size:23px;font-weight:700;line-height:1.2}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;
+    border-radius:16px;font-size:19px;font-weight:700;padding:16px 22px;min-height:58px;width:100%
+  }
+  .btn-verde{background:var(--oliva);color:#fdfcf6}
+  .btn-claro{background:var(--blanco);border:1.5px solid var(--linea);color:var(--tinta)}
+  .btn-google{background:#fff;border:1.5px solid var(--linea);color:var(--tinta)}
+  .btn-insta{background:#fff;border:1.5px solid var(--linea);color:var(--tinta)}
+
+  /* ---------- hoja de pedido ---------- */
+  .sheet{position:fixed;inset:0;z-index:50;display:none}
+  .sheet.on{display:block}
+  .sheet .fondo{position:absolute;inset:0;background:rgba(20,22,14,.45)}
+  .sheet .caja{
+    position:absolute;left:0;right:0;bottom:0;background:var(--crema);
+    border-radius:22px 22px 0 0;max-height:88vh;overflow:auto;
+    padding:18px 0 calc(18px + env(safe-area-inset-bottom));
+  }
+  .sheet h2{font-family:ui-serif,Georgia,serif;font-size:26px;margin:6px 0 2px;font-weight:600}
+  .sheet .sub{color:var(--gris);font-size:16px;margin:0 0 12px}
+  .linea-pedido{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--linea)}
+  .linea-pedido .n{flex:1 1 auto;font-size:18px;font-weight:600}
+  .linea-pedido .p{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .paso{display:flex;align-items:center;gap:4px;background:var(--blanco);border:1.5px solid var(--linea);border-radius:999px}
+  .paso button{width:44px;height:44px;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--oliva)}
+  .paso span{min-width:26px;text-align:center;font-size:18px;font-weight:700}
+  .nota{width:100%;font-family:inherit;font-size:17px;padding:14px;border-radius:14px;border:1.5px solid var(--linea);background:var(--blanco);color:var(--tinta);margin-top:6px}
+  .total-linea{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 6px;font-size:22px;font-weight:700}
+  .vacio{color:var(--gris);font-size:17px;padding:18px 0}
+
+  /* ---------- confirmación ---------- */
+  .ok{position:fixed;inset:0;z-index:60;background:var(--crema);overflow:auto;display:none}
+  .ok.on{display:block}
+  .ok .in{max-width:620px;margin:0 auto;padding:34px 18px calc(30px + env(safe-area-inset-bottom));text-align:center}
+  .ok .tick{width:104px;height:104px;border-radius:50%;background:var(--oliva);margin:14px auto 18px;display:flex;align-items:center;justify-content:center}
+  .ok .tick svg{width:56px;height:56px}
+  .ok h2{font-family:ui-serif,Georgia,serif;font-size:32px;margin:0 0 6px;font-weight:600}
+  .ok .res{font-size:20px;color:var(--gris);margin:0 0 18px}
+  .estado-chip{display:inline-flex;align-items:center;gap:8px;background:var(--blanco);border:1.5px solid var(--linea);border-radius:999px;padding:10px 18px;font-size:17px;font-weight:600}
+  .punto{width:10px;height:10px;border-radius:50%;background:var(--oro)}
+  .punto.ok{background:var(--oliva2)}
+  .reseña{margin-top:26px;background:var(--blanco);border:1px solid var(--linea);border-radius:var(--r);padding:20px 18px}
+  .reseña h3{font-family:ui-serif,Georgia,serif;font-size:22px;margin:0 0 4px;font-weight:600}
+  .reseña p{font-size:16px;color:var(--gris);margin:0 0 14px}
+  .reseña .btn{margin-bottom:10px}
+
+  /* ---------- pie ---------- */
+  footer.pie{padding:26px 0 120px;text-align:center;color:var(--gris);font-size:14px}
+  footer.pie a{text-decoration:underline}
+
+  /* ---------- barra ---------- */
+  body.bar{background:#111309;color:#f1efe2}
+  body.bar header.top{background:rgba(17,19,9,.94);border-color:#2a2e1d}
+  body.bar .brand h1{color:#f1efe2}
+  body.bar .brand p{color:#a4a892}
+  body.bar .mark{background:#e9e5d2}
+  body.bar .mark::after{border-color:#111309}
+  body.bar .mesa-chip{background:#1b1e11;border-color:#2f3420;color:#f1efe2}
+  body.bar .mesa-chip span{color:#a4a892}
+  body.bar nav.tabs button{background:#1b1e11;border-color:#2f3420;color:#f1efe2}
+  body.bar nav.tabs button.on{background:#e9e5d2;border-color:#e9e5d2;color:#15170f}
+  .ticket{background:#1b1e11;border:1px solid #2f3420;border-radius:var(--r);padding:18px;margin-bottom:14px}
+  .ticket.nuevo{border-color:var(--oro)}
+  .tk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .tk-top h2{font-family:ui-serif,Georgia,serif;font-size:29px;margin:0;font-weight:600}
+  .tk-top .hora{font-size:15px;color:#a4a892;text-align:right;line-height:1.3}
+  .tk-items{list-style:none;margin:14px 0 0;padding:0}
+  .tk-items li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #262a19;font-size:18px}
+  .tk-items .q{flex:0 0 34px;height:26px;border-radius:6px;background:#2c3120;color:#f1efe2;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .tk-items .n{flex:1 1 auto}
+  .tk-items .p{font-variant-numeric:tabular-nums;color:#d8d6c4}
+  .tk-total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 12px;font-size:15px;letter-spacing:.1em;color:#a4a892}
+  .tk-total strong{font-size:24px;letter-spacing:0;color:#f1efe2}
+  .tk-btns{display:flex;gap:10px}
+  .tk-btns button{flex:1 1 0;min-height:56px;border-radius:14px;border:1.5px solid #3a4028;background:#232719;color:#f1efe2;font-size:17px;font-weight:700}
+  .tk-btns button.on{background:#e9e5d2;color:#15170f;border-color:#e9e5d2}
+  .tk-btns button.on.servido{background:var(--oro);border-color:var(--oro);color:#1b1e11}
+  .tk-nota{margin-top:12px;background:#232719;border-radius:12px;padding:12px 14px;font-size:16px;color:#e8e5d2}
+  .tk-nota b{display:block;font-size:12px;letter-spacing:.14em;color:#a4a892;margin-bottom:2px}
+  .bar-vacio{color:#a4a892;font-size:17px;padding:40px 0;text-align:center}
+  .caja-mesa{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid #262a19}
+  .caja-mesa .n{flex:1 1 auto;font-size:20px;font-weight:600}
+  .caja-mesa .t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .caja-mesa button{border:1.5px solid #3a4028;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;color:#f1efe2;background:#232719}
+  .conectado{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#a4a892}
+  .conectado .punto{background:#7a8a4e}
+  .conectado.off .punto{background:var(--rojo)}
+  .aviso-sonido{font-size:15px;color:#a4a892;display:flex;align-items:center;gap:8px}
+  .aviso-sonido input{width:20px;height:20px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hoja" class="sheet"></div>
+<div id="ok" class="ok"></div>
+
+<script>
+/* =========================================================
+   A de Caamaño · Pedidos en mesa
+   Todo se edita aquí arriba. El resto es el funcionamiento.
+   ========================================================= */
+
+const REST = {
+  nombre: "A de Caamaño",
+  claim: "Pedidos en mesa",
+  version: "1.0",
+  // Canal de sincronización entre el móvil del cliente y la pantalla de barra.
+  // Cambiar por otro nombre largo y secreto si se quiere un canal privado.
+  canal: "adecaamano-pedidos-8f3k2p",
+  google: "https://search.google.com/local/writereview?placeid=ChIJm_wESwA9Lw0RqtJSflVLsf0",
+  instagram: "https://www.instagram.com/adecaamano/",
+  mesas: 24
+};
+
+const CARTA = [
+  { cat:"Para compartir", items:[
+    { n:"Pulpo á feira", p:22.00, a:"M" },
+    { n:"Pulpo a la plancha", p:23.00, a:"M" },
+    { n:"Cazuela de pulpo y langostinos", p:18.00, a:"M C" },
+    { n:"Langostinos al ajillo", p:16.00, a:"C" },
+    { n:"Langostinos agridulces", p:16.00, a:"C" },
+    { n:"Vieiras del Pacífico con ragú", p:20.00, a:"M C" },
+    { n:"Calamares fritos", p:18.00, a:"M G" },
+    { n:"Calamares a la plancha", p:17.00, a:"M" },
+    { n:"Orella", p:10.00, a:"" },
+    { n:"Pan por persona", p:0.80, a:"G" }
+  ]},
+  { cat:"Tostas y huevos", items:[
+    { n:"Tosta de pulpo y queso tetilla", p:17.00, a:"G L M" },
+    { n:"Tosta de langostinos y tetilla", p:15.00, a:"C G L" },
+    { n:"Tortilla pequeña", p:9.00, a:"H" },
+    { n:"Tortilla grande", p:15.00, a:"H" },
+    { n:"Huevos con gulas", p:16.00, a:"H P" },
+    { n:"Huevos con jamón", p:14.00, a:"H" }
+  ]},
+  { cat:"Ensaladas", items:[
+    { n:"Ensalada simple", p:6.00, a:"" },
+    { n:"Ventresca con piquillos", p:12.00, a:"P" },
+    { n:"Ensalada de langostinos", p:12.00, a:"C" },
+    { n:"Ensalada de la casa", p:14.00, a:"C M P" }
+  ]},
+  { cat:"Carnes", items:[
+    { n:"Raxo", p:16.00, a:"" },
+    { n:"Fingers de pollo", p:15.00, a:"G H" },
+    { n:"Croca", p:19.00, a:"" },
+    { n:"Churrasco con criollo (para 2)", p:19.00, a:"" },
+    { n:"Solomillo al Cabrales", p:17.00, a:"L" }
+  ]},
+  { cat:"Pescados", items:[
+    { n:"Bacalao «Caamaño» al horno", p:23.00, a:"P" },
+    { n:"Bacalao a la plancha", p:21.00, a:"P" },
+    { n:"Merluza a la gallega", p:18.00, a:"P" }
+  ]}
+];
+
+/* ------------------- utilidades ------------------- */
+const eur = n => n.toFixed(2).replace(".", ",") + " €";
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const store = {
+  get(k, d){ try{ const v = JSON.parse(localStorage.getItem("adc_" + k)); return v === null ? d : v; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("adc_" + k, JSON.stringify(v)); }catch(e){} }
+};
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function hora(ts){ const d = new Date(ts); return d.getHours().toString().padStart(2,"0") + ":" + d.getMinutes().toString().padStart(2,"0"); }
+
+/* ------------------- mesa ------------------- */
+function leerMesa(){
+  const q = new URLSearchParams(location.search);
+  const h = new URLSearchParams(location.hash.replace(/^#/,""));
+  const m = parseInt(q.get("mesa") || h.get("mesa") || "", 10);
+  if (m > 0 && m <= REST.mesas) { store.set("mesa", m); return m; }
+  return store.get("mesa", 1);
+}
+let mesa = leerMesa();
+
+/* ------------------- sincronización (ntfy) ------------------- */
+const SYNC = {
+  on:false, es:null, oyentes:[], base:"https://ntfy.sh/" + REST.canal,
+  async enviar(msg){
+    try{
+      const r = await fetch(this.base, { method:"POST", body: JSON.stringify(msg), headers:{ "X-Title":"pedidos" } });
+      return r.ok;
+    }catch(e){ return false; }
+  },
+  async historial(){
+    try{
+      const r = await fetch(this.base + "/json?poll=1&since=12h");
+      if(!r.ok) return [];
+      const t = await r.text();
+      return t.trim().split("\n").filter(Boolean).map(l => { try{ return JSON.parse(JSON.parse(l).message); }catch(e){ return null; } }).filter(Boolean);
+    }catch(e){ return []; }
+  },
+  escuchar(cb){
+    this.oyentes.push(cb);
+    if (this.es) return;
+    try{
+      this.es = new EventSource(this.base + "/sse");
+      this.es.onmessage = ev => {
+        this.on = true;
+        try{
+          const d = JSON.parse(ev.data);
+          if (d.event === "message" && d.message){ const m = JSON.parse(d.message); this.oyentes.forEach(f => f(m)); }
+        }catch(e){}
+      };
+      this.es.onopen = () => { this.on = true; document.dispatchEvent(new Event("sync")); };
+      this.es.onerror = () => { this.on = false; document.dispatchEvent(new Event("sync")); };
+    }catch(e){ this.on = false; }
+  }
+};
+
+/* ------------------- carrito ------------------- */
+let carrito = store.get("carrito", {});
+let pedidosMios = store.get("mios", []);
+const idPlato = (c,i) => c + "-" + i;
+function platoPorId(id){
+  const [c,i] = id.split("-").map(Number);
+  const cat = CARTA[c]; if(!cat) return null;
+  const it = cat.items[i]; if(!it) return null;
+  return { id, n: it.n, p: it.p, a: it.a };
+}
+function totalCarrito(){
+  return Object.entries(carrito).reduce((s,[id,q]) => { const pl = platoPorId(id); return s + (pl ? pl.p*q : 0); }, 0);
+}
+function nCarrito(){ return Object.values(carrito).reduce((s,q) => s+q, 0); }
+
+/* ------------------- vista cliente ------------------- */
+let catActiva = 0;
+
+function pintarCliente(){
+  document.body.classList.remove("bar");
+  const n = nCarrito(), t = totalCarrito();
+  app.innerHTML = `
+  <header class="top"><div class="wrap top-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div><h1>${REST.nombre}</h1><p>${REST.claim}</p></div>
+    </div>
+    <button class="mesa-chip" id="btn-mesa" aria-label="Cambiar mesa">
+      <span>Mesa</span><strong>${mesa}</strong>
+    </button>
+  </div></header>
+
+  <div class="wrap">
+    <nav class="tabs" id="tabs">
+      ${CARTA.map((c,i)=>`<button data-cat="${i}" class="${i===catActiva?"on":""}">${c.cat}</button>`).join("")}
+    </nav>
+    <div class="cat-title">${CARTA[catActiva].cat}</div>
+    <ul class="platos">
+      ${CARTA[catActiva].items.map((it,i)=>{
+        const id = idPlato(catActiva,i), q = carrito[id]||0;
+        return `<li><button class="plato ${q?"en-cesta":""}" data-add="${id}">
+          <span class="txt"><span class="n">${it.n}</span>${it.a?`<span class="al">Alérgenos: ${it.a}</span>`:""}</span>
+          <span class="precio">${eur(it.p)}</span>
+          <span class="cant">${q}</span>
+          <span class="mas" aria-hidden="true">+</span>
+        </button></li>`;
+      }).join("")}
+    </ul>
+    <footer class="pie">
+      <p>${REST.nombre} · Boiro<br>Pide desde tu móvil. El pedido llega a la barra con tu número de mesa.</p>
+      <p><a href="#barra">Pantalla de barra</a> · v${REST.version}</p>
+    </footer>
+  </div>
+
+  <div class="cartbar ${n?"on":""}" id="cartbar">
+    <div class="in">
+      <div class="res">
+        <div class="lbl">Mesa ${mesa} · tu cuenta</div>
+        <div class="tot">${n} ${n===1?"plato":"platos"} · ${eur(t)}</div>
+      </div>
+      <button class="btn btn-verde" id="btn-ver" style="width:auto;flex:0 0 auto">Ver pedido</button>
+    </div>
+  </div>`;
+
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { catActiva = +b.dataset.cat; pintarCliente(); window.scrollTo({top:0,behavior:"smooth"}); });
+  document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
+    const id = b.dataset.add;
+    carrito[id] = (carrito[id]||0) + 1;
+    store.set("carrito", carrito);
+    pintarCliente();
+  });
+  $("#btn-ver").onclick = abrirHoja;
+  $("#btn-mesa").onclick = cambiarMesa;
+}
+
+function cambiarMesa(){
+  const v = prompt("Número de mesa:", mesa);
+  const m = parseInt(v,10);
+  if (m>0 && m<=REST.mesas){ mesa = m; store.set("mesa", m); pintarCliente(); }
+}
+
+/* ------------------- hoja del pedido ------------------- */
+const hoja = $("#hoja");
+function cerrarHoja(){ hoja.classList.remove("on"); hoja.innerHTML = ""; }
+
+function abrirHoja(){
+  const entradas = Object.entries(carrito).filter(([id,q]) => q>0);
+  if (!entradas.length) return;
+  hoja.innerHTML = `
+    <div class="fondo" id="fondo"></div>
+    <div class="caja"><div class="wrap">
+      <h2>Mesa ${mesa}</h2>
+      <p class="sub">Revisa tu pedido antes de enviarlo a la barra.</p>
+      <div id="lineas">
+        ${entradas.map(([id,q])=>{
+          const pl = platoPorId(id);
+          return `<div class="linea-pedido">
+            <div class="n">${pl.n}<br><span style="font-weight:400;color:var(--gris);font-size:15px">${eur(pl.p)} por unidad</span></div>
+            <div class="paso"><button data-menos="${id}">−</button><span>${q}</span><button data-mas="${id}">+</button></div>
+            <div class="p">${eur(pl.p*q)}</div>
+          </div>`;
+        }).join("")}
+      </div>
+      <input class="nota" id="nota" placeholder="Alguna nota para la cocina (opcional)" value="${store.get("nota","")}">
+      <div class="total-linea"><span>Total</span><span>${eur(totalCarrito())}</span></div>
+      <button class="btn btn-verde" id="btn-enviar">Enviar a barra</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-claro" id="btn-seguir">Seguir mirando la carta</button>
+    </div></div>`;
+  hoja.classList.add("on");
+  $("#fondo").onclick = cerrarHoja;
+  $("#btn-seguir").onclick = cerrarHoja;
+  hoja.querySelectorAll("[data-mas]").forEach(b => b.onclick = () => { const id=b.dataset.mas; carrito[id]++; store.set("carrito",carrito); abrirHoja(); });
+  hoja.querySelectorAll("[data-menos]").forEach(b => b.onclick = () => { const id=b.dataset.menos; carrito[id]--; if(carrito[id]<=0) delete carrito[id]; store.set("carrito",carrito); if(Object.keys(carrito).length) abrirHoja(); else cerrarHoja(); pintarCliente(); });
+  $("#btn-enviar").onclick = enviarPedido;
+}
+
+async function enviarPedido(){
+  const nota = ($("#nota").value || "").trim();
+  store.set("nota", nota);
+  const items = Object.entries(carrito).filter(([id,q]) => q>0).map(([id,q]) => { const pl = platoPorId(id); return { n: pl.n, q, p: pl.p }; });
+  if (!items.length) return;
+  const pedido = { t:"pedido", id: uid(), mesa, items, nota, ts: Date.now(), estado:"nuevo" };
+  const ok = await SYNC.enviar(pedido);
+  pedidosMios.unshift(pedido);
+  store.set("mios", pedidosMios);
+  carrito = {}; store.set("carrito", carrito);
+  cerrarHoja();
+  pintarCliente();
+  pintarConfirmacion(pedido, ok);
+}
+
+/* ------------------- confirmación + reseñas ------------------- */
+const okBox = $("#ok");
+function pintarConfirmacion(pedido, enviado){
+  const n = pedido.items.reduce((s,i)=>s+i.q,0);
+  const t = pedido.items.reduce((s,i)=>s+i.p*i.q,0);
+  okBox.innerHTML = `
+  <div class="in">
+    <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fdfcf6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <h2>Pedido enviado</h2>
+    <p class="res">Mesa ${pedido.mesa} · ${n} ${n===1?"plato":"platos"} · ${eur(t)}</p>
+    <div class="estado-chip"><span class="punto" id="punto-estado"></span><span id="txt-estado">${enviado?"En la barra":"Guardado en este móvil"}</span></div>
+
+    <div class="reseña">
+      <h3>¿Todo bien?</h3>
+      <p>Tu opinión ayuda muchísimo al restaurante.</p>
+      <a class="btn btn-google" href="${REST.google}" target="_blank" rel="noopener">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.6 9.4 6 12 6Z"/></svg>
+        Déjanos una reseña en Google
+      </a>
+      ${REST.instagram ? `<a class="btn btn-insta" href="${REST.instagram}" target="_blank" rel="noopener">Síguenos en Instagram</a>` : ""}
+    </div>
+
+    <div style="height:18px"></div>
+    <button class="btn btn-claro" id="btn-otra">Seguir pidiendo</button>
+    <div style="height:12px"></div>
+    <p style="font-size:14px;color:var(--gris)">Gracias. Cualquier cosa, avisa al camarero.</p>
+  </div>`;
+  okBox.classList.add("on");
+  $("#btn-otra").onclick = () => { okBox.classList.remove("on"); pintarCliente(); };
+  actualizarEstado(pedido.id);
+}
+
+function actualizarEstado(id){
+  const p = pedidosMios.find(x => x.id === id);
+  const txt = $("#txt-estado"), punto = $("#punto-estado");
+  if (!p || !txt) return;
+  const estados = { nuevo:"En la barra", preparando:"En preparación", servido:"Servido" };
+  txt.textContent = estados[p.estado] || "En la barra";
+  if (p.estado === "servido" && punto) punto.classList.add("ok");
+}
+
+/* ------------------- vista barra ------------------- */
+let pedidosBarra = store.get("pedidos", []);
+let tabBarra = "barra";
+let sonido = store.get("sonido", true);
+
+function guardarBarra(){ store.set("pedidos", pedidosBarra); }
+
+function pintarBarra(){
+  document.body.classList.add("bar");
+  const abiertos = pedidosBarra.filter(p => !p.cobrado);
+  const totalMesas = new Set(abiertos.map(p => p.mesa));
+  app.innerHTML = `
+  <header class="top"><div class="wrap top-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div><h1>Barra</h1><p>${REST.nombre}</p></div>
+    </div>
+    <div style="text-align:right">
+      <div class="conectado ${SYNC.on?"":"off"}"><span class="punto"></span><span>${SYNC.on?"En directo":"Sin conexión"}</span></div>
+      <div style="font-size:14px;color:#a4a892;margin-top:4px">${totalMesas.size} ${totalMesas.size===1?"mesa":"mesas"} · ${abiertos.length} ${abiertos.length===1?"pedido":"pedidos"}</div>
+    </div>
+  </div></header>
+  <div class="wrap">
+    <nav class="tabs">
+      <button data-tab="barra" class="${tabBarra==="barra"?"on":""}">Barra</button>
+      <button data-tab="caja" class="${tabBarra==="caja"?"on":""}">Caja</button>
+      <button data-tab="carta" class="${tabBarra==="carta"?"on":""}">Carta</button>
+    </nav>
+    ${tabBarra==="barra" ? vistaBarra() : tabBarra==="caja" ? vistaCaja() : vistaCarta()}
+    <footer class="pie" style="color:#7f836e">
+      <label class="aviso-sonido" style="justify-content:center">
+        <input type="checkbox" id="chk-sonido" ${sonido?"checked":""}> Aviso sonoro al entrar un pedido
+      </label>
+      <p style="margin-top:14px"><a href="./">Ver como cliente</a> · v${REST.version}</p>
+    </footer>
+  </div>`;
+
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tabBarra = b.dataset.tab; pintarBarra(); });
+  document.querySelectorAll("[data-estado]").forEach(b => b.onclick = () => cambiarEstado(b.dataset.pedido, b.dataset.estado));
+  document.querySelectorAll("[data-cobrar]").forEach(b => b.onclick = () => cobrar(b.dataset.cobrar));
+  const chk = $("#chk-sonido"); if (chk) chk.onchange = () => { sonido = chk.checked; store.set("sonido", sonido); };
+}
+
+function vistaBarra(){
+  const lista = pedidosBarra.filter(p => !p.cobrado).sort((a,b) => b.ts - a.ts);
+  if (!lista.length) return `<div class="bar-vacio">Todavía no hay pedidos.<br>Cuando un cliente envíe el suyo, aparece aquí al instante.</div>`;
+  return lista.map(p => {
+    const n = p.items.reduce((s,i)=>s+i.q,0);
+    const t = p.items.reduce((s,i)=>s+i.p*i.q,0);
+    return `<article class="ticket ${p.estado==="nuevo"?"nuevo":""}">
+      <div class="tk-top">
+        <h2>Mesa ${p.mesa}</h2>
+        <div class="hora">${hora(p.ts)}<br>${n} ${n===1?"plato":"platos"}</div>
+      </div>
+      <ul class="tk-items">
+        ${p.items.map(i=>`<li><span class="q">${i.q}</span><span class="n">${i.n}</span><span class="p">${eur(i.p*i.q)}</span></li>`).join("")}
+      </ul>
+      <div class="tk-total"><span>TOTAL</span><strong>${eur(t)}</strong></div>
+      <div class="tk-btns">
+        <button data-pedido="${p.id}" data-estado="preparando" class="${p.estado==="preparando"?"on":""}">En preparación</button>
+        <button data-pedido="${p.id}" data-estado="servido" class="${p.estado==="servido"?"on servido":""}">Servido</button>
+      </div>
+      ${p.nota?`<div class="tk-nota"><b>NOTA DEL CLIENTE</b>${p.nota}</div>`:""}
+    </article>`;
+  }).join("");
+}
+
+function vistaCaja(){
+  const abiertos = pedidosBarra.filter(p => !p.cobrado);
+  const porMesa = {};
+  abiertos.forEach(p => { porMesa[p.mesa] = (porMesa[p.mesa]||0) + p.items.reduce((s,i)=>s+i.p*i.q,0); });
+  const mesas = Object.keys(porMesa).sort((a,b)=>a-b);
+  if (!mesas.length) return `<div class="bar-vacio">No hay cuentas abiertas.</div>`;
+  return mesas.map(m => `<div class="caja-mesa">
+    <div class="n">Mesa ${m}</div>
+    <div class="t">${eur(porMesa[m])}</div>
+    <button data-cobrar="${m}">Cobrado</button>
+  </div>`).join("");
+}
+
+function vistaCarta(){
+  return CARTA.map(c => `
+    <div style="margin:22px 0 6px;font-family:ui-serif,Georgia,serif;font-size:22px">${c.cat}</div>
+    <ul class="platos" style="border-color:#2a2e1d">
+      ${c.items.map(i=>`<li style="border-color:#2a2e1d"><div class="plato" style="min-height:56px">
+        <span class="txt"><span class="n" style="font-size:18px">${i.n}</span></span>
+        <span class="precio" style="font-size:18px">${eur(i.p)}</span>
+      </div></li>`).join("")}
+    </ul>`).join("");
+}
+
+async function cambiarEstado(id, estado){
+  const p = pedidosBarra.find(x => x.id === id); if (!p) return;
+  p.estado = estado; guardarBarra(); pintarBarra();
+  await SYNC.enviar({ t:"estado", id, estado });
+}
+
+async function cobrar(mesa){
+  const ids = pedidosBarra.filter(p => !p.cobrado && String(p.mesa) === String(mesa)).map(p => p.id);
+  pedidosBarra.forEach(p => { if (ids.includes(p.id)) p.cobrado = true; });
+  guardarBarra(); pintarBarra();
+  await SYNC.enviar({ t:"cobrado", mesa, ids });
+}
+
+/* ------------------- mensajes que llegan ------------------- */
+function recibir(m){
+  if (!m || !m.t) return;
+  if (m.t === "pedido"){
+    if (!pedidosBarra.find(p => p.id === m.id)){ pedidosBarra.push(m); guardarBarra(); if (sonido) pitido(); if (document.body.classList.contains("bar")) pintarBarra(); }
+  }
+  if (m.t === "estado"){
+    const pb = pedidosBarra.find(p => p.id === m.id); if (pb){ pb.estado = m.estado; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
+    const pm = pedidosMios.find(p => p.id === m.id); if (pm){ pm.estado = m.estado; store.set("mios", pedidosMios); actualizarEstado(m.id); }
+  }
+  if (m.t === "cobrado"){
+    (m.ids||[]).forEach(id => { const p = pedidosBarra.find(x => x.id === id); if (p) p.cobrado = true; });
+    guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra();
+  }
+}
+
+function pitido(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880; o.type = "sine";
+    g.gain.setValueAtTime(.18, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .45);
+    o.start(); o.stop(ctx.currentTime + .45);
+  }catch(e){}
+}
+
+/* ------------------- arranque ------------------- */
+function esBarra(){ return location.hash.replace(/^#/,"").split("&")[0] === "barra"; }
+
+async function arrancar(){
+  SYNC.escuchar(recibir);
+  document.addEventListener("sync", () => { if (esBarra()) pintarBarra(); });
+  if (esBarra()){
+    pintarBarra();
+    const hist = await SYNC.historial();
+    hist.forEach(m => { if (m && m.t === "pedido" && !pedidosBarra.find(p => p.id === m.id)) pedidosBarra.push(m); });
+    hist.forEach(m => { if (m && m.t === "estado"){ const p = pedidosBarra.find(x => x.id === m.id); if (p) p.estado = m.estado; } });
+    hist.forEach(m => { if (m && m.t === "cobrado"){ (m.ids||[]).forEach(id => { const p = pedidosBarra.find(x=>x.id===id); if(p) p.cobrado = true; }); } });
+    guardarBarra(); pintarBarra();
+  } else {
+    pintarCliente();
+  }
+}
+window.addEventListener("hashchange", () => { if (esBarra()) pintarBarra(); else pintarCliente(); });
+arrancar();
+</script>
+</body>
+</html>
