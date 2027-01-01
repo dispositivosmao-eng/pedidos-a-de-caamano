@@ -165,6 +165,7 @@
   .conectado{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#9aa08a}
   .conectado .punto{width:9px;height:9px;border-radius:50%;background:#8ea75a}
   .conectado.off .punto{background:#c2563f}
+  .aviso-off{background:#2b1712;border:1px solid #6d3626;color:#f0c6b8;border-radius:14px;padding:13px 18px;margin:0 0 18px;font-size:16px}
   .btabs{max-width:1600px;margin:0 auto;padding:0 22px 12px;display:flex;align-items:center;gap:10px}
   .btabs .btitulo{font-family:ui-serif,Georgia,serif;font-size:19px;color:#e9e5d2}
   .btabs .sonido{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:15px;color:#9aa08a}
@@ -626,14 +627,27 @@ async function enviarPedido(){
 
 /* ------------------- confirmación + reseñas ------------------- */
 const okBox = $("#ok");
+/* Un pedido que no salió (sin conexión en ese momento) se reintenta solo hasta que llega. */
+function reintentarPendientes(){
+  if (esBarra()) return;
+  const pend = pedidosMios.filter(p => !p.enviado && Date.now() - p.ts < 6 * 3600 * 1000);
+  if (!pend.length) return;
+  let alguno = false;
+  pend.forEach(p => { if (Nube.pedido(p)){ p.enviado = true; alguno = true; actualizarEstado(p.id); } });
+  if (alguno) store.set("mios", pedidosMios);
+}
+setInterval(reintentarPendientes, 4000);
+
 function pintarConfirmacion(pedido, enviado){
   const n = pedido.items.reduce((s,i)=>s+i.q,0);
   okBox.innerHTML = `
   <div class="in">
     <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fdfcf6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
-    <h2>Pedido enviado</h2>
+    <h2>${enviado ? "Pedido enviado" : "Pedido guardado"}</h2>
     <p class="res">Mesa ${pedido.mesa} · ${n} ${n===1?"plato":"platos"}</p>
-    <div class="estado-chip"><span class="punto" id="punto-estado"></span><span id="txt-estado">${enviado?"En la barra":"Guardado en este móvil"}</span></div>
+    <div class="estado-chip"><span class="punto" id="punto-estado"></span><span id="txt-estado">${enviado?"En la barra":"Sin conexión · se enviará solo"}</span></div>
+    ${enviado ? "" : `<p style="font-size:15px;color:var(--gris);margin:10px 0 0">No hay conexión con la barra. No hace falta hacer nada: el pedido se envía solo en cuanto vuelva la conexión.</p>
+    <button class="btn btn-claro" id="btn-reintentar" style="margin-top:10px">Reintentar ahora</button>`}
 
     <div class="reseña">
       <h3>¿Todo bien?</h3>
@@ -651,6 +665,16 @@ function pintarConfirmacion(pedido, enviado){
   </div>`;
   okBox.classList.add("on");
   $("#btn-otra").onclick = () => { okBox.classList.remove("on"); pintarCliente(); };
+  const br = $("#btn-reintentar");
+  if (br) br.onclick = () => {
+    br.disabled = true; br.textContent = "Enviando…";
+    reintentarPendientes();
+    setTimeout(() => {
+      const p = pedidosMios.find(x => x.id === pedido.id);
+      if (p && p.enviado) pintarConfirmacion(p, true);
+      else { br.disabled = false; br.textContent = "Reintentar ahora"; }
+    }, 800);
+  };
   actualizarEstado(pedido.id);
 }
 
@@ -658,7 +682,7 @@ function actualizarEstado(id){
   const p = pedidosMios.find(x => x.id === id);
   const txt = $("#txt-estado"), punto = $("#punto-estado");
   if (!p || !txt) return;
-  if (!p.enviado){ txt.textContent = "Guardado en este móvil"; return; }
+  if (!p.enviado){ txt.textContent = "Sin conexión · se enviará solo"; return; }
   const estados = { nuevo:"En la barra", preparando:"En preparación", servido:"Servido" };
   txt.textContent = estados[p.estado] || "En la barra";
   if (p.estado === "servido" && punto) punto.classList.add("ok");
@@ -702,7 +726,7 @@ function pintarBarra(){
       <a class="salir" href="./">Ver como cliente</a>
     </nav>
   </header>
-  <main>${vistaPedidos()}</main>`;
+  <main>${Nube.ok ? "" : `<div class="aviso-off"><strong>Sin conexión.</strong> Comprueba el wifi del ordenador: los pedidos aparecerán aquí en cuanto vuelva.</div>`}${vistaPedidos()}</main>`;
 
   document.querySelectorAll("[data-avanzar]").forEach(b => b.onclick = () => cambiarEstado(b.dataset.avanzar, b.dataset.estado));
   document.querySelectorAll("[data-quitar]").forEach(b => b.onclick = () => quitarPedido(b.dataset.quitar));
@@ -770,8 +794,10 @@ function recibir(ev){
     if (pm){ pm.estado = ev.datos.e; store.set("mios", pedidosMios); actualizarEstado(ev.id); }
   }
   if (ev.tipo === "sync" && !esBarra()){
-    pedidosMios.filter(p => p.enviado && Date.now() - p.ts < 6 * 3600 * 1000)
-      .forEach(p => Nube.pedido(p));
+    pedidosMios.filter(p => Date.now() - p.ts < 6 * 3600 * 1000)
+      .forEach(p => { if (Nube.pedido(p)) p.enviado = true; });
+    store.set("mios", pedidosMios);
+    reintentarPendientes();
   }
 }
 
@@ -801,11 +827,11 @@ async function arrancar(){
     pintarBarra(); cargando = true; setTimeout(()=>{ cargando = false; }, 4000);
   } else pintarCliente();
   Nube.conectar(recibir, (v) => {
-    if (v && esBarra()){
-      pintarBarra();
+    if (esBarra()) pintarBarra();
+    if (v){
+      reintentarPendientes();
       if (!syncHecho && !USA_FIREBASE){ syncHecho = true; MQ.publicar(BASE + "/sync", { ts: Date.now() }, false); }
-    }
-    if (!v) syncHecho = false;
+    } else syncHecho = false;
   }, esBarra());
 }
 
