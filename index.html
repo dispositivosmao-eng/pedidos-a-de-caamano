@@ -37,8 +37,10 @@
     font-size:23px;line-height:1.05;margin:0;font-weight:600;letter-spacing:.2px;white-space:nowrap
   }
   .brand p{margin:2px 0 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gris)}
-  .mark{width:32px;height:32px;flex:0 0 32px;background:var(--oliva);border-radius:0 50% 0 50%;transform:rotate(-45deg);position:relative}
-  .mark::after{content:"";position:absolute;left:15px;top:6px;width:1.5px;height:20px;background:rgba(247,243,233,.55);border-radius:2px;transform:rotate(0deg)}
+  .mark{width:30px;height:30px;flex:0 0 30px}
+  .mark svg{width:100%;height:100%;display:block}
+  .mark .hoja{fill:var(--oliva)}
+  .mark .vena{stroke:var(--crema);stroke-width:1.8;stroke-linecap:round;fill:none}
   .mesa-chip{
     display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;
     background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:8px 14px;min-height:48px;justify-content:center
@@ -64,7 +66,7 @@
   }
   .plato .txt{flex:1 1 auto;min-width:0}
   .plato .n{display:block;font-size:21px;font-weight:600;line-height:1.25}
-  .plato .al{display:block;font-size:14px;color:#7c806f;letter-spacing:.08em;margin-top:3px}
+  .plato .al{display:block;font-size:16px;color:#5f6353;margin-top:4px}
   .plato .precio{font-size:21px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
   .plato .mas{
     flex:0 0 46px;width:46px;height:46px;border-radius:50%;background:var(--blanco);border:1.5px solid var(--oliva);
@@ -145,8 +147,8 @@
   body.bar header.top{background:rgba(17,19,9,.94);border-color:#2a2e1d}
   body.bar .brand h1{color:#f1efe2}
   body.bar .brand p{color:#a4a892}
-  body.bar .mark{background:#e9e5d2}
-  body.bar .mark::after{background:rgba(17,19,9,.5)}
+  body.bar .mark .hoja{fill:#e9e5d2}
+  body.bar .mark .vena{stroke:#111309}
   body.bar .mesa-chip{background:#1b1e11;border-color:#2f3420;color:#f1efe2}
   body.bar .mesa-chip span{color:#a4a892}
   body.bar nav.tabs button{background:#1b1e11;border-color:#2f3420;color:#f1efe2}
@@ -204,6 +206,11 @@ const REST = {
   instagram: "https://www.instagram.com/adecaamano/",
   mesas: 24
 };
+
+const LOGO = `<div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="hoja" d="M5 27C4.2 15.5 12.5 5.6 27.2 4.6 28 18.4 19.2 27.2 5 27Z"/><path class="vena" d="M6.8 25.4C11.5 19.1 17.7 12.7 25.2 6.6"/></svg></div>`;
+
+const ALERG = { L:"lácteos", G:"gluten", H:"huevo", C:"crustáceos", M:"moluscos", P:"pescado" };
+const alergenos = a => a ? "Contiene " + a.split(" ").map(x => ALERG[x] || x).join(", ") : "";
 
 const CARTA = [
   { cat:"Para compartir", items:[
@@ -350,7 +357,7 @@ function pintarCliente(){
   app.innerHTML = `
   <header class="top"><div class="wrap top-in">
     <div class="brand">
-      <div class="mark" aria-hidden="true"></div>
+      ${LOGO}
       <div><h1>${REST.nombre}</h1><p>${REST.claim}</p></div>
     </div>
     <button class="mesa-chip" id="btn-mesa" aria-label="Cambiar mesa">
@@ -368,7 +375,7 @@ function pintarCliente(){
       ${CARTA[catActiva].items.map((it,i)=>{
         const id = idPlato(catActiva,i), q = carrito[id]||0;
         return `<li><button class="plato ${q?"en-cesta":""}" data-add="${id}">
-          <span class="txt"><span class="n">${it.n}</span>${it.a?`<span class="al">Alérgenos: ${it.a}</span>`:""}</span>
+          <span class="txt"><span class="n">${it.n}</span>${it.a?`<span class="al">${alergenos(it.a)}</span>`:""}</span>
           <span class="precio">${eur(it.p)}</span>
           <span class="cant">${q}</span>
           <span class="mas" aria-hidden="true">+</span>
@@ -525,7 +532,7 @@ function pintarBarra(){
   app.innerHTML = `
   <header class="top"><div class="wrap top-in">
     <div class="brand">
-      <div class="mark" aria-hidden="true"></div>
+      ${LOGO}
       <div><h1>Barra</h1><p>${REST.nombre}</p></div>
     </div>
     <div style="text-align:right">
