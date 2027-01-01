@@ -646,7 +646,7 @@ function recibir(topic, m){
   if (tipo === "pedido" && m && m.id){
     if (!pedidosBarra.find(p => p.id === m.id)){
       pedidosBarra.push(m); guardarBarra();
-      if (sonido && !cargando) pitido();
+      if (sonido && !cargando && esBarra()) pitido();
       if (document.body.classList.contains("bar")) pintarBarra();
     }
   }
@@ -655,6 +655,10 @@ function recibir(topic, m){
     if (pb){ pb.estado = m.e; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
     const pm = pedidosMios.find(p => p.id === id);
     if (pm){ pm.estado = m.e; store.set("mios", pedidosMios); actualizarEstado(id); }
+  }
+  if (tipo === "sync" && !esBarra()){
+    pedidosMios.filter(p => p.enviado && Date.now() - p.ts < 6 * 3600 * 1000)
+      .forEach(p => MQ.publicar(BASE + "/pedido/" + p.id, p, true));
   }
   if (tipo === "cobrado" && m){
     const p = pedidosBarra.find(x => x.id === id);
@@ -677,11 +681,17 @@ function pitido(){
 /* ------------------- arranque ------------------- */
 function esBarra(){ return location.hash.replace(/^#/,"").split("&")[0] === "barra"; }
 
+let syncHecho = false;
 function arrancar(){
-  const filtro = esBarra() ? BASE + "/#" : BASE + "/estado/#";
   if (esBarra()){ pintarBarra(); cargando = true; setTimeout(()=>{ cargando = false; }, 4000); }
   else pintarCliente();
-  MQ.conectar(filtro, recibir, () => { if (esBarra()) pintarBarra(); });
+  MQ.conectar(BASE + "/#", recibir, (v) => {
+    if (v && esBarra()){
+      pintarBarra();
+      if (!syncHecho){ syncHecho = true; MQ.publicar(BASE + "/sync", { ts: Date.now() }, false); }
+    }
+    if (!v) syncHecho = false;
+  });
 }
 window.addEventListener("hashchange", () => { if (esBarra()) pintarBarra(); else pintarCliente(); });
 arrancar();
