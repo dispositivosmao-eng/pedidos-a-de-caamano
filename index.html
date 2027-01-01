@@ -206,6 +206,10 @@
   .cobros .pie-cobros{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:18px;border-top:1px solid #262a19;font-size:17px;color:#9aa08a}
   .cobros .pie-cobros strong{font-size:26px;color:#f1efe2}
   .b-vacio{color:#9aa08a;font-size:18px;padding:44px 0;text-align:center}
+  .entrada{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .entrada-caja{width:100%;max-width:420px;background:#171a10;border:1px solid #2f3420;border-radius:18px;padding:26px}
+  .entrada-caja h1{font-family:ui-serif,Georgia,serif;font-size:24px;margin:0;color:#f1efe2}
+  .entrada-caja input{width:100%;margin-top:10px;padding:14px;border-radius:12px;border:1.5px solid #3a4028;background:#0f110a;color:#f1efe2;font-size:17px}
 </style>
 </head>
 <body>
@@ -230,6 +234,16 @@ const REST = {
   instagram: "https://www.instagram.com/adecaamano/",
   mesas: 24
 };
+
+/* Base de datos propia (Firebase Realtime Database).
+   Mientras databaseURL esté vacío, la app usa el canal público actual.
+   Con los datos del proyecto rellenados aquí, pasa a guardar los pedidos en la base. */
+const FIREBASE = {
+  databaseURL: "",                 // https://pedidos-caamano-default-rtdb.europe-west1.firebasedatabase.app
+  apiKey: "",                      // la "apiKey" del bloque firebaseConfig
+  barraEmail: "barra@adecaamano.app"
+};
+const USA_FIREBASE = !!FIREBASE.databaseURL;
 
 const LOGO = `<div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="hoja" d="M5 27C4.2 15.5 12.5 5.6 27.2 4.6 28 18.4 19.2 27.2 5 27Z"/><path class="vena" d="M6.8 25.4C11.5 19.1 17.7 12.7 25.2 6.6"/></svg></div>`;
 
@@ -354,6 +368,85 @@ const MQ = {
         if (this.onMsg) this.onMsg(topic, obj);
       }
     }
+  }
+};
+
+/* ------------------- capa de nube ------------------- */
+const Nube = {
+  ok:false, barra:false, onMsg:null, marcarEstado:null,
+  conectar(onMsg, onEstado, barra){
+    this.onMsg = onMsg; this.marcarEstado = onEstado; this.barra = barra;
+    if (USA_FIREBASE){ FB.iniciar(this); return; }
+    MQ.conectar(BASE + "/#", (topic, m) => {
+      const p = (topic || "").split("/");
+      const tipo = p[2], id = p[3];
+      if (tipo === "pedido" && m && m.id) this.onMsg({ tipo:"pedido", id, datos:m });
+      else if (tipo === "estado" && m) this.onMsg({ tipo:"estado", id, datos:m });
+      else if (tipo === "cobrado" && m) this.onMsg({ tipo:"cobrado", id, datos:m });
+      else if (tipo === "sync" && !barra) this.onMsg({ tipo:"sync" });
+    }, v => { this.ok = v; onEstado(v); });
+  },
+  pedido(p){ return USA_FIREBASE ? FB.escribir("pedidos/" + p.id, p) : MQ.publicar(BASE + "/pedido/" + p.id, p, true); },
+  estado(id, e){ return USA_FIREBASE ? FB.escribir("estados/" + id, { e, ts: Date.now() }) : MQ.publicar(BASE + "/estado/" + id, { e, ts: Date.now() }, true); },
+  cobrado(id){ return USA_FIREBASE ? FB.escribir("cobrados/" + id, { ts: Date.now() }) : MQ.publicar(BASE + "/cobrado/" + id, { ts: Date.now() }, true); },
+  limpiar(ids){
+    if (!USA_FIREBASE){ ids.forEach(id => { MQ.publicar(BASE + "/pedido/" + id, "", true); MQ.publicar(BASE + "/estado/" + id, "", true); MQ.publicar(BASE + "/cobrado/" + id, "", true); }); return; }
+    ids.forEach(id => { FB.borrar("pedidos/" + id); FB.borrar("estados/" + id); FB.borrar("cobrados/" + id); });
+  }
+};
+
+const FB = {
+  token: null, streams: [], nube: null,
+  base(){ return (FIREBASE.databaseURL || "").replace(/\/+$/, ""); },
+  async entrar(email, clave){
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FIREBASE.apiKey, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: clave, returnSecureToken: true })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error((d.error && d.error.message) || "No se pudo entrar");
+    this.token = d.idToken;
+    try { sessionStorage.setItem("adc_fb_token", d.idToken); } catch(e){}
+    return true;
+  },
+  salir(){ this.token = null; try { sessionStorage.removeItem("adc_fb_token"); } catch(e){} this.cerrarTodo(); },
+  iniciar(nube){
+    this.nube = nube;
+    if (!this.token){ try { this.token = sessionStorage.getItem("adc_fb_token"); } catch(e){} }
+    if (nube.barra && !this.token){ nube.marcarEstado(false); return; }
+    this.abrirTodo();
+  },
+  cerrarTodo(){ this.streams.forEach(es => { try { es.close(); } catch(e){} }); this.streams = []; },
+  abrirTodo(){
+    this.cerrarTodo();
+    const rutas = this.nube.barra ? ["pedidos","estados","cobrados"] : ["estados"];
+    rutas.forEach(r => this.abrir(r));
+  },
+  abrir(ruta){
+    const url = this.base() + "/" + ruta + ".json" + (this.token ? "?auth=" + encodeURIComponent(this.token) : "");
+    let es;
+    try { es = new EventSource(url); } catch(e){ return; }
+    this.streams.push(es);
+    es.addEventListener("open", () => { this.nube.ok = true; this.nube.marcarEstado(true); });
+    const procesar = ev => {
+      let d; try { d = JSON.parse(ev.data); } catch(e){ return; }
+      const tipo = ruta === "pedidos" ? "pedido" : ruta === "estados" ? "estado" : "cobrado";
+      const path = d.path || "/";
+      const id = path.split("/").filter(Boolean)[0];
+      if (id){ if (d.data) this.nube.onMsg({ tipo, id, datos: d.data }); return; }
+      Object.keys(d.data || {}).forEach(k => this.nube.onMsg({ tipo, id: k, datos: d.data[k] }));
+    };
+    es.addEventListener("put", procesar);
+    es.addEventListener("patch", procesar);
+    es.addEventListener("error", () => {});
+  },
+  async escribir(ruta, obj){
+    const url = this.base() + "/" + ruta + ".json" + (this.token ? "?auth=" + encodeURIComponent(this.token) : "");
+    try { const r = await fetch(url, { method:"PUT", body: JSON.stringify(obj) }); return r.ok; } catch(e){ return false; }
+  },
+  async borrar(ruta){
+    const url = this.base() + "/" + ruta + ".json" + (this.token ? "?auth=" + encodeURIComponent(this.token) : "");
+    try { const r = await fetch(url, { method:"DELETE" }); return r.ok; } catch(e){ return false; }
   }
 };
 
@@ -486,7 +579,7 @@ async function enviarPedido(){
   const items = Object.entries(carrito).filter(([id,q]) => q>0).map(([id,q]) => { const pl = platoPorId(id); return { n: pl.n, q, p: pl.p }; });
   if (!items.length) return;
   const pedido = { t:"pedido", id: uid(), mesa, items, ts: Date.now(), estado:"nuevo" };
-  const ok = MQ.publicar(BASE + "/pedido/" + pedido.id, pedido, true);
+  const ok = Nube.pedido(pedido);
   pedido.enviado = ok;
   pedidosMios.unshift(pedido);
   store.set("mios", pedidosMios);
@@ -567,7 +660,7 @@ function pintarBarra(){
         <div class="bnum ${nuevos?"alerta":""}"><strong>${nuevos}</strong><span>${nuevos===1?"nuevo":"nuevos"}</span></div>
       </div>
       <div class="bright">
-        <div class="conectado ${MQ.ok?"":"off"}"><span class="punto"></span><span>${MQ.ok?"En directo":"Sin conexión"}</span></div>
+        <div class="conectado ${Nube.ok?"":"off"}"><span class="punto"></span><span>${Nube.ok?"En directo":"Sin conexión"}</span></div>
         <div class="reloj">${reloj}</div>
       </div>
     </div>
@@ -645,52 +738,47 @@ function vistaCobros(){
 function cambiarEstado(id, estado){
   const p = pedidosBarra.find(x => x.id === id); if (!p) return;
   p.estado = estado; guardarBarra(); pintarBarra();
-  MQ.publicar(BASE + "/estado/" + id, { e: estado, ts: Date.now() }, true);
+  Nube.estado(id, estado);
 }
 
 function cobrar(mesa){
   const ids = pedidosBarra.filter(p => !p.cobrado && String(p.mesa) === String(mesa)).map(p => p.id);
   pedidosBarra.forEach(p => { if (ids.includes(p.id)) p.cobrado = true; });
   guardarBarra(); pintarBarra();
-  ids.forEach(id => MQ.publicar(BASE + "/cobrado/" + id, { ts: Date.now() }, true));
+  ids.forEach(id => Nube.cobrado(id));
 }
 
 function limpiarCobrados(){
   const ids = pedidosBarra.filter(p => p.cobrado).map(p => p.id);
-  ids.forEach(id => {
-    MQ.publicar(BASE + "/pedido/" + id, "", true);
-    MQ.publicar(BASE + "/estado/" + id, "", true);
-    MQ.publicar(BASE + "/cobrado/" + id, "", true);
-  });
+  Nube.limpiar(ids);
   pedidosBarra = pedidosBarra.filter(p => !p.cobrado);
   guardarBarra(); pintarBarra();
 }
 
 /* ------------------- mensajes que llegan ------------------- */
 let cargando = false;
-function recibir(topic, m){
-  const partes = (topic || "").split("/");
-  const tipo = partes[2], id = partes[3];
-  if (tipo === "pedido" && m && m.id){
-    if (!pedidosBarra.find(p => p.id === m.id)){
-      pedidosBarra.push(m); guardarBarra();
+function recibir(ev){
+  if (!ev) return;
+  if (ev.tipo === "pedido" && ev.datos && ev.datos.id){
+    if (!pedidosBarra.find(p => p.id === ev.datos.id)){
+      pedidosBarra.push(ev.datos); guardarBarra();
       if (sonido && !cargando && esBarra()) pitido();
       if (document.body.classList.contains("bar")) pintarBarra();
     }
   }
-  if (tipo === "estado" && m){
-    const pb = pedidosBarra.find(p => p.id === id);
-    if (pb){ pb.estado = m.e; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
-    const pm = pedidosMios.find(p => p.id === id);
-    if (pm){ pm.estado = m.e; store.set("mios", pedidosMios); actualizarEstado(id); }
+  if (ev.tipo === "estado" && ev.datos){
+    const pb = pedidosBarra.find(p => p.id === ev.id);
+    if (pb){ pb.estado = ev.datos.e; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
+    const pm = pedidosMios.find(p => p.id === ev.id);
+    if (pm){ pm.estado = ev.datos.e; store.set("mios", pedidosMios); actualizarEstado(ev.id); }
   }
-  if (tipo === "sync" && !esBarra()){
-    pedidosMios.filter(p => p.enviado && Date.now() - p.ts < 6 * 3600 * 1000)
-      .forEach(p => MQ.publicar(BASE + "/pedido/" + p.id, p, true));
-  }
-  if (tipo === "cobrado" && m){
-    const p = pedidosBarra.find(x => x.id === id);
+  if (ev.tipo === "cobrado" && ev.datos){
+    const p = pedidosBarra.find(x => x.id === ev.id);
     if (p){ p.cobrado = true; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
+  }
+  if (ev.tipo === "sync" && !esBarra()){
+    pedidosMios.filter(p => p.enviado && Date.now() - p.ts < 6 * 3600 * 1000)
+      .forEach(p => Nube.pedido(p));
   }
 }
 
@@ -711,16 +799,42 @@ function esBarra(){ return location.hash.replace(/^#/,"").split("&")[0] === "bar
 
 let syncHecho = false;
 function arrancar(){
-  if (esBarra()){ pintarBarra(); cargando = true; setTimeout(()=>{ cargando = false; }, 4000); }
-  else pintarCliente();
-  MQ.conectar(BASE + "/#", recibir, (v) => {
+  if (esBarra()){
+    if (USA_FIREBASE && !FB.token){ pantallaEntrada(); return; }
+    pintarBarra(); cargando = true; setTimeout(()=>{ cargando = false; }, 4000);
+  } else pintarCliente();
+  Nube.conectar(recibir, (v) => {
     if (v && esBarra()){
       pintarBarra();
-      if (!syncHecho){ syncHecho = true; MQ.publicar(BASE + "/sync", { ts: Date.now() }, false); }
+      if (!syncHecho && !USA_FIREBASE){ syncHecho = true; MQ.publicar(BASE + "/sync", { ts: Date.now() }, false); }
     }
     if (!v) syncHecho = false;
-  });
+  }, esBarra());
 }
+
+function pantallaEntrada(){
+  document.body.classList.add("bar");
+  app.innerHTML = `<div class="entrada"><div class="entrada-caja">
+    <div class="bbrand" style="justify-content:center;margin-bottom:18px">${LOGO}<div><h1>${REST.nombre}</h1><p>Pantalla de barra</p></div></div>
+    <p style="color:#9aa08a;margin:0 0 16px">Entra con la cuenta de la barra para ver y servir los pedidos.</p>
+    <input id="fb-email" type="email" value="${FIREBASE.barraEmail}" autocomplete="username">
+    <input id="fb-clave" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <button id="fb-entrar" class="tj-btn" style="margin-top:14px">Entrar</button>
+    <p id="fb-error" style="color:#e08a72;font-size:15px;min-height:20px;margin:10px 0 0"></p>
+  </div></div>`;
+  $("#fb-entrar").onclick = async () => {
+    const b = $("#fb-entrar"); b.disabled = true; b.textContent = "Entrando…";
+    try{
+      await FB.entrar($("#fb-email").value.trim(), $("#fb-clave").value);
+      pintarBarra();
+      Nube.conectar(recibir, () => {}, true);
+    }catch(e){
+      $("#fb-error").textContent = "No se pudo entrar: revisa el correo y la contraseña.";
+      b.disabled = false; b.textContent = "Entrar";
+    }
+  };
+}
+
 window.addEventListener("hashchange", () => { if (esBarra()) pintarBarra(); else pintarCliente(); });
 arrancar();
 </script>
