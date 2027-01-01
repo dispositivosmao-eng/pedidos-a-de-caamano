@@ -384,8 +384,21 @@ const Nube = {
 };
 
 const FB = {
-  token: null, streams: [], nube: null,
+  token: null, streams: [], nube: null, vigia: null, ultimoIntento: 0,
   base(){ return (FIREBASE.databaseURL || "").replace(/\/+$/, ""); },
+  guardar(d){
+    this.token = d.idToken || d.id_token;
+    const rt = d.refreshToken || d.refresh_token;
+    const seg = parseInt(d.expiresIn || d.expires_in || "3600", 10) || 3600;
+    try {
+      sessionStorage.setItem("adc_fb_token", this.token);
+      sessionStorage.setItem("adc_fb_exp", String(Date.now() + (seg - 180) * 1000));
+      if (rt) localStorage.setItem("adc_fb_refresh", rt);
+    } catch(e){}
+  },
+  caducado(){
+    try { const e = sessionStorage.getItem("adc_fb_exp"); return !e || Date.now() > parseInt(e, 10); } catch(e){ return true; }
+  },
   async entrar(email, clave){
     const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FIREBASE.apiKey, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -393,16 +406,52 @@ const FB = {
     });
     const d = await r.json();
     if (!r.ok) throw new Error((d.error && d.error.message) || "No se pudo entrar");
-    this.token = d.idToken;
-    try { sessionStorage.setItem("adc_fb_token", d.idToken); } catch(e){}
+    this.guardar(d);
     return true;
   },
-  salir(){ this.token = null; try { sessionStorage.removeItem("adc_fb_token"); } catch(e){} this.cerrarTodo(); },
+  /* La sesión de Firebase caduca cada hora. Aquí se renueva sola, sin volver a
+     pedir la contraseña, para que la barra no se quede sin pedidos a media tarde. */
+  async refrescar(){
+    let rt = null;
+    try { rt = localStorage.getItem("adc_fb_refresh"); } catch(e){}
+    if (!rt) return false;
+    try {
+      const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + FIREBASE.apiKey, {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt)
+      });
+      const d = await r.json();
+      if (!r.ok) return false;
+      this.guardar(d);
+      return true;
+    } catch(e){ return false; }
+  },
+  async sesion(){
+    if (this.token && !this.caducado()) return true;
+    return this.refrescar();
+  },
+  reintentar(){
+    const ahora = Date.now();
+    if (ahora - this.ultimoIntento < 60000) return;
+    this.ultimoIntento = ahora;
+    this.refrescar().then(ok => { if (ok) this.abrirTodo(); });
+  },
+  salir(){
+    this.token = null;
+    try {
+      sessionStorage.removeItem("adc_fb_token"); sessionStorage.removeItem("adc_fb_exp");
+      localStorage.removeItem("adc_fb_refresh");
+    } catch(e){}
+    clearInterval(this.vigia); this.vigia = null;
+    this.cerrarTodo();
+  },
   iniciar(nube){
     this.nube = nube;
     if (!this.token){ try { this.token = sessionStorage.getItem("adc_fb_token"); } catch(e){} }
     if (nube.barra && !this.token){ nube.marcarEstado(false); return; }
     this.abrirTodo();
+    clearInterval(this.vigia);
+    this.vigia = setInterval(async () => { if (await this.refrescar()) this.abrirTodo(); }, 40 * 60 * 1000);
   },
   cerrarTodo(){ this.streams.forEach(es => { try { es.close(); } catch(e){} }); this.streams = []; },
   abrirTodo(){
@@ -426,7 +475,7 @@ const FB = {
     };
     es.addEventListener("put", procesar);
     es.addEventListener("patch", procesar);
-    es.addEventListener("error", () => {});
+    es.addEventListener("error", () => { this.reintentar(); });
   },
   async escribir(ruta, obj){
     const url = this.base() + "/" + ruta + ".json" + (this.token ? "?auth=" + encodeURIComponent(this.token) : "");
@@ -742,9 +791,13 @@ function pitido(){
 function esBarra(){ return location.hash.replace(/^#/,"").split("&")[0] === "barra"; }
 
 let syncHecho = false;
-function arrancar(){
+async function arrancar(){
   if (esBarra()){
-    if (USA_FIREBASE && !FB.token){ pantallaEntrada(); return; }
+    if (USA_FIREBASE){
+      if (!FB.token){ try { FB.token = sessionStorage.getItem("adc_fb_token"); } catch(e){} }
+      const dentro = await FB.sesion();
+      if (!dentro){ pantallaEntrada(); return; }
+    }
     pintarBarra(); cargando = true; setTimeout(()=>{ cargando = false; }, 4000);
   } else pintarCliente();
   Nube.conectar(recibir, (v) => {
@@ -771,7 +824,7 @@ function pantallaEntrada(){
     try{
       await FB.entrar($("#fb-email").value.trim(), $("#fb-clave").value);
       pintarBarra();
-      Nube.conectar(recibir, () => {}, true);
+      Nube.conectar(recibir, (v) => { if (v) pintarBarra(); }, true);
     }catch(e){
       $("#fb-error").textContent = "No se pudo entrar: revisa el correo y la contraseña.";
       b.disabled = false; b.textContent = "Entrar";
@@ -779,7 +832,7 @@ function pantallaEntrada(){
   };
 }
 
-window.addEventListener("hashchange", () => { if (esBarra()) pintarBarra(); else pintarCliente(); });
+window.addEventListener("hashchange", () => { if (esBarra()) arrancar(); else pintarCliente(); });
 arrancar();
 </script>
 </body>
