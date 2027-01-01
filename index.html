@@ -112,9 +112,11 @@
   }
   .sheet h2{font-family:ui-serif,Georgia,serif;font-size:26px;margin:6px 0 2px;font-weight:600}
   .sheet .sub{color:var(--gris);font-size:16px;margin:0 0 12px}
-  .linea-pedido{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--linea)}
-  .linea-pedido .n{flex:1 1 auto;font-size:18px;font-weight:600}
-  .linea-pedido .p{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .linea-pedido{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linea)}
+  .linea-pedido .n{grid-column:1;grid-row:1;font-size:18px;font-weight:600;line-height:1.25}
+  .linea-pedido .u{display:block;font-size:15px;font-weight:400;color:var(--gris);margin-top:3px}
+  .linea-pedido .p{grid-column:2;grid-row:1;font-size:19px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .linea-pedido .paso{grid-column:1 / span 2;grid-row:2;justify-self:start;margin-top:8px}
   .paso{display:flex;align-items:center;gap:4px;background:var(--blanco);border:1.5px solid var(--linea);border-radius:999px}
   .paso button{width:44px;height:44px;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--oliva)}
   .paso span{min-width:26px;text-align:center;font-size:18px;font-weight:700}
@@ -440,7 +442,7 @@ function abrirHoja(){
         ${entradas.map(([id,q])=>{
           const pl = platoPorId(id);
           return `<div class="linea-pedido">
-            <div class="n">${pl.n}<br><span style="font-weight:400;color:var(--gris);font-size:15px">${eur(pl.p)} por unidad</span></div>
+            <div class="n">${pl.n}<span class="u">${eur(pl.p)} por unidad</span></div>
             <div class="paso"><button data-menos="${id}">−</button><span>${q}</span><button data-mas="${id}">+</button></div>
             <div class="p">${eur(pl.p*q)}</div>
           </div>`;
