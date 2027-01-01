@@ -267,38 +267,62 @@ function leerMesa(){
 }
 let mesa = leerMesa();
 
-/* ------------------- sincronización (ntfy) ------------------- */
-const SYNC = {
-  on:false, es:null, oyentes:[], base:"https://ntfy.sh/" + REST.canal,
-  async enviar(msg){
-    try{
-      const r = await fetch(this.base, { method:"POST", body: JSON.stringify(msg), headers:{ "X-Title":"pedidos" } });
-      return r.ok;
-    }catch(e){ return false; }
+/* ------------------- sincronización (MQTT) ------------------- */
+const BASE = "adecaamano/8f3k2p";
+const enc = new TextEncoder(), dec = new TextDecoder();
+function cat(arrs){ const n = arrs.reduce((s,a)=>s+a.length,0), out = new Uint8Array(n); let o = 0; for (const a of arrs){ out.set(a,o); o += a.length; } return out; }
+function vlen(n){ const b = []; do { let d = n % 128; n = Math.floor(n/128); if (n > 0) d |= 128; b.push(d); } while (n > 0); return new Uint8Array(b); }
+function mstr(t){ const b = enc.encode(t); return cat([new Uint8Array([b.length >> 8, b.length & 255]), b]); }
+function mpkt(tipo, flags, cuerpo){ return cat([new Uint8Array([(tipo << 4) | flags]), vlen(cuerpo.length), cuerpo]); }
+
+const MQ = {
+  url: "wss://broker.emqx.io:8084/mqtt",
+  ws: null, ok: false, buf: new Uint8Array(0), filtro: "", onMsg: null, onEstado: null,
+  ping: null, reintento: 0, vivo: false,
+  conectar(filtro, onMsg, onEstado){ this.filtro = filtro; this.onMsg = onMsg; this.onEstado = onEstado; this.vivo = true; this.abrir(); },
+  abrir(){
+    if (!this.vivo) return;
+    try { this.ws = new WebSocket(this.url, "mqtt"); } catch(e){ this.estado(false); return; }
+    this.ws.binaryType = "arraybuffer";
+    this.ws.onopen = () => {
+      const cid = "adc-" + Math.random().toString(16).slice(2,10);
+      this.ws.send(mpkt(1, 0, cat([mstr("MQTT"), new Uint8Array([4, 0x02, 0x00, 0x3c]), mstr(cid)])));
+    };
+    this.ws.onmessage = ev => this.recibir(ev.data);
+    this.ws.onclose = () => { this.estado(false); clearInterval(this.ping); if (this.vivo) setTimeout(()=>this.abrir(), Math.min(30000, 3000 * ++this.reintento)); };
+    this.ws.onerror = () => {};
   },
-  async historial(){
-    try{
-      const r = await fetch(this.base + "/json?poll=1&since=12h");
-      if(!r.ok) return [];
-      const t = await r.text();
-      return t.trim().split("\n").filter(Boolean).map(l => { try{ return JSON.parse(JSON.parse(l).message); }catch(e){ return null; } }).filter(Boolean);
-    }catch(e){ return []; }
+  estado(v){ if (this.ok === v) return; this.ok = v; if (this.onEstado) this.onEstado(v); },
+  suscribir(){
+    this.ws.send(mpkt(8, 2, cat([new Uint8Array([0,1]), mstr(this.filtro), new Uint8Array([0])])));
+    this.reintento = 0; this.estado(true);
+    clearInterval(this.ping);
+    this.ping = setInterval(()=>{ try { this.ws.send(new Uint8Array([0xc0, 0])); } catch(e){} }, 30000);
   },
-  escuchar(cb){
-    this.oyentes.push(cb);
-    if (this.es) return;
-    try{
-      this.es = new EventSource(this.base + "/sse");
-      this.es.onmessage = ev => {
-        this.on = true;
-        try{
-          const d = JSON.parse(ev.data);
-          if (d.event === "message" && d.message){ const m = JSON.parse(d.message); this.oyentes.forEach(f => f(m)); }
-        }catch(e){}
-      };
-      this.es.onopen = () => { this.on = true; document.dispatchEvent(new Event("sync")); };
-      this.es.onerror = () => { this.on = false; document.dispatchEvent(new Event("sync")); };
-    }catch(e){ this.on = false; }
+  publicar(topic, obj, retener){
+    if (!this.ok) return false;
+    const cuerpo = typeof obj === "string" ? enc.encode(obj) : enc.encode(JSON.stringify(obj));
+    try { this.ws.send(mpkt(3, retener ? 1 : 0, cat([mstr(topic), cuerpo]))); return true; } catch(e){ return false; }
+  },
+  recibir(data){
+    this.buf = cat([this.buf, new Uint8Array(data)]);
+    while (this.buf.length){
+      const tipo = this.buf[0] >> 4;
+      let mul = 1, len = 0, i = 1, byte = 0;
+      do { if (i >= this.buf.length) return; byte = this.buf[i++]; len += (byte & 127) * mul; mul *= 128; } while (byte & 128);
+      if (this.buf.length < i + len) return;
+      const cuerpo = this.buf.slice(i, i + len);
+      this.buf = this.buf.slice(i + len);
+      if (tipo === 2){ this.suscribir(); }
+      else if (tipo === 3){
+        const tl = (cuerpo[0] << 8) | cuerpo[1];
+        const topic = dec.decode(cuerpo.slice(2, 2 + tl));
+        const texto = dec.decode(cuerpo.slice(2 + tl));
+        let obj = null;
+        if (texto){ try { obj = JSON.parse(texto); } catch(e){ obj = null; } }
+        if (this.onMsg) this.onMsg(topic, obj);
+      }
+    }
   }
 };
 
@@ -435,7 +459,8 @@ async function enviarPedido(){
   const items = Object.entries(carrito).filter(([id,q]) => q>0).map(([id,q]) => { const pl = platoPorId(id); return { n: pl.n, q, p: pl.p }; });
   if (!items.length) return;
   const pedido = { t:"pedido", id: uid(), mesa, items, nota, ts: Date.now(), estado:"nuevo" };
-  const ok = await SYNC.enviar(pedido);
+  const ok = MQ.publicar(BASE + "/pedido/" + pedido.id, pedido, true);
+  pedido.enviado = ok;
   pedidosMios.unshift(pedido);
   store.set("mios", pedidosMios);
   carrito = {}; store.set("carrito", carrito);
@@ -480,6 +505,7 @@ function actualizarEstado(id){
   const p = pedidosMios.find(x => x.id === id);
   const txt = $("#txt-estado"), punto = $("#punto-estado");
   if (!p || !txt) return;
+  if (!p.enviado){ txt.textContent = "Guardado en este móvil"; return; }
   const estados = { nuevo:"En la barra", preparando:"En preparación", servido:"Servido" };
   txt.textContent = estados[p.estado] || "En la barra";
   if (p.estado === "servido" && punto) punto.classList.add("ok");
@@ -503,7 +529,7 @@ function pintarBarra(){
       <div><h1>Barra</h1><p>${REST.nombre}</p></div>
     </div>
     <div style="text-align:right">
-      <div class="conectado ${SYNC.on?"":"off"}"><span class="punto"></span><span>${SYNC.on?"En directo":"Sin conexión"}</span></div>
+      <div class="conectado ${MQ.ok?"":"off"}"><span class="punto"></span><span>${MQ.ok?"En directo":"Sin conexión"}</span></div>
       <div style="font-size:14px;color:#a4a892;margin-top:4px">${totalMesas.size} ${totalMesas.size===1?"mesa":"mesas"} · ${abiertos.length} ${abiertos.length===1?"pedido":"pedidos"}</div>
     </div>
   </div></header>
@@ -525,6 +551,7 @@ function pintarBarra(){
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tabBarra = b.dataset.tab; pintarBarra(); });
   document.querySelectorAll("[data-estado]").forEach(b => b.onclick = () => cambiarEstado(b.dataset.pedido, b.dataset.estado));
   document.querySelectorAll("[data-cobrar]").forEach(b => b.onclick = () => cobrar(b.dataset.cobrar));
+  const bl = $("#btn-limpiar"); if (bl) bl.onclick = limpiarCobrados;
   const chk = $("#chk-sonido"); if (chk) chk.onchange = () => { sonido = chk.checked; store.set("sonido", sonido); };
 }
 
@@ -557,12 +584,14 @@ function vistaCaja(){
   const porMesa = {};
   abiertos.forEach(p => { porMesa[p.mesa] = (porMesa[p.mesa]||0) + p.items.reduce((s,i)=>s+i.p*i.q,0); });
   const mesas = Object.keys(porMesa).sort((a,b)=>a-b);
-  if (!mesas.length) return `<div class="bar-vacio">No hay cuentas abiertas.</div>`;
+  const cobrados = pedidosBarra.filter(p => p.cobrado).length;
+  const limpiar = cobrados ? `<div style="margin-top:18px"><button class="btn" style="border:1.5px solid #3a4028;color:#f1efe2;font-size:16px" id="btn-limpiar">Borrar ${cobrados} ${cobrados===1?"cuenta cobrada":"cuentas cobradas"}</button></div>` : "";
+  if (!mesas.length) return `<div class="bar-vacio">No hay cuentas abiertas.</div>` + limpiar;
   return mesas.map(m => `<div class="caja-mesa">
     <div class="n">Mesa ${m}</div>
     <div class="t">${eur(porMesa[m])}</div>
     <button data-cobrar="${m}">Cobrado</button>
-  </div>`).join("");
+  </div>`).join("") + limpiar;
 }
 
 function vistaCarta(){
@@ -576,32 +605,51 @@ function vistaCarta(){
     </ul>`).join("");
 }
 
-async function cambiarEstado(id, estado){
+function cambiarEstado(id, estado){
   const p = pedidosBarra.find(x => x.id === id); if (!p) return;
   p.estado = estado; guardarBarra(); pintarBarra();
-  await SYNC.enviar({ t:"estado", id, estado });
+  MQ.publicar(BASE + "/estado/" + id, { e: estado, ts: Date.now() }, true);
 }
 
-async function cobrar(mesa){
+function cobrar(mesa){
   const ids = pedidosBarra.filter(p => !p.cobrado && String(p.mesa) === String(mesa)).map(p => p.id);
   pedidosBarra.forEach(p => { if (ids.includes(p.id)) p.cobrado = true; });
   guardarBarra(); pintarBarra();
-  await SYNC.enviar({ t:"cobrado", mesa, ids });
+  ids.forEach(id => MQ.publicar(BASE + "/cobrado/" + id, { ts: Date.now() }, true));
+}
+
+function limpiarCobrados(){
+  const ids = pedidosBarra.filter(p => p.cobrado).map(p => p.id);
+  ids.forEach(id => {
+    MQ.publicar(BASE + "/pedido/" + id, "", true);
+    MQ.publicar(BASE + "/estado/" + id, "", true);
+    MQ.publicar(BASE + "/cobrado/" + id, "", true);
+  });
+  pedidosBarra = pedidosBarra.filter(p => !p.cobrado);
+  guardarBarra(); pintarBarra();
 }
 
 /* ------------------- mensajes que llegan ------------------- */
-function recibir(m){
-  if (!m || !m.t) return;
-  if (m.t === "pedido"){
-    if (!pedidosBarra.find(p => p.id === m.id)){ pedidosBarra.push(m); guardarBarra(); if (sonido) pitido(); if (document.body.classList.contains("bar")) pintarBarra(); }
+let cargando = false;
+function recibir(topic, m){
+  const partes = (topic || "").split("/");
+  const tipo = partes[2], id = partes[3];
+  if (tipo === "pedido" && m && m.id){
+    if (!pedidosBarra.find(p => p.id === m.id)){
+      pedidosBarra.push(m); guardarBarra();
+      if (sonido && !cargando) pitido();
+      if (document.body.classList.contains("bar")) pintarBarra();
+    }
   }
-  if (m.t === "estado"){
-    const pb = pedidosBarra.find(p => p.id === m.id); if (pb){ pb.estado = m.estado; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
-    const pm = pedidosMios.find(p => p.id === m.id); if (pm){ pm.estado = m.estado; store.set("mios", pedidosMios); actualizarEstado(m.id); }
+  if (tipo === "estado" && m){
+    const pb = pedidosBarra.find(p => p.id === id);
+    if (pb){ pb.estado = m.e; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
+    const pm = pedidosMios.find(p => p.id === id);
+    if (pm){ pm.estado = m.e; store.set("mios", pedidosMios); actualizarEstado(id); }
   }
-  if (m.t === "cobrado"){
-    (m.ids||[]).forEach(id => { const p = pedidosBarra.find(x => x.id === id); if (p) p.cobrado = true; });
-    guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra();
+  if (tipo === "cobrado" && m){
+    const p = pedidosBarra.find(x => x.id === id);
+    if (p){ p.cobrado = true; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
   }
 }
 
@@ -620,19 +668,11 @@ function pitido(){
 /* ------------------- arranque ------------------- */
 function esBarra(){ return location.hash.replace(/^#/,"").split("&")[0] === "barra"; }
 
-async function arrancar(){
-  SYNC.escuchar(recibir);
-  document.addEventListener("sync", () => { if (esBarra()) pintarBarra(); });
-  if (esBarra()){
-    pintarBarra();
-    const hist = await SYNC.historial();
-    hist.forEach(m => { if (m && m.t === "pedido" && !pedidosBarra.find(p => p.id === m.id)) pedidosBarra.push(m); });
-    hist.forEach(m => { if (m && m.t === "estado"){ const p = pedidosBarra.find(x => x.id === m.id); if (p) p.estado = m.estado; } });
-    hist.forEach(m => { if (m && m.t === "cobrado"){ (m.ids||[]).forEach(id => { const p = pedidosBarra.find(x=>x.id===id); if(p) p.cobrado = true; }); } });
-    guardarBarra(); pintarBarra();
-  } else {
-    pintarCliente();
-  }
+function arrancar(){
+  const filtro = esBarra() ? BASE + "/#" : BASE + "/estado/#";
+  if (esBarra()){ pintarBarra(); cargando = true; setTimeout(()=>{ cargando = false; }, 4000); }
+  else pintarCliente();
+  MQ.conectar(filtro, recibir, () => { if (esBarra()) pintarBarra(); });
 }
 window.addEventListener("hashchange", () => { if (esBarra()) pintarBarra(); else pintarCliente(); });
 arrancar();
