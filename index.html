@@ -646,7 +646,7 @@ function pintarConfirmacion(pedido, enviado){
     <h2>${enviado ? "Pedido enviado" : "Pedido guardado"}</h2>
     <p class="res">Mesa ${pedido.mesa} · ${n} ${n===1?"plato":"platos"}</p>
     <div class="estado-chip"><span class="punto" id="punto-estado"></span><span id="txt-estado">${enviado?"En la barra":"Sin conexión · se enviará solo"}</span></div>
-    ${enviado ? "" : `<p style="font-size:15px;color:var(--gris);margin:10px 0 0">No hay conexión con la barra. No hace falta hacer nada: el pedido se envía solo en cuanto vuelva la conexión.</p>
+    ${enviado ? "" : `<p style="font-size:15px;color:var(--gris);margin:10px 0 0">No hay conexión con la barra. No hace falta hacer nada: el pedido se envía solo en cuanto vuelva la conexión. Si tarda, avisa al camarero.</p>
     <button class="btn btn-claro" id="btn-reintentar" style="margin-top:10px">Reintentar ahora</button>`}
 
     <div class="reseña">
