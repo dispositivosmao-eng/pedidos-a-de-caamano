@@ -37,8 +37,8 @@
     font-size:23px;line-height:1.05;margin:0;font-weight:600;letter-spacing:.2px;white-space:nowrap
   }
   .brand p{margin:2px 0 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gris)}
-  .mark{width:34px;height:34px;flex:0 0 34px;border-radius:50% 50% 50% 8px;background:var(--oliva);position:relative}
-  .mark::after{content:"";position:absolute;inset:9px 9px 9px 9px;border-left:2px solid var(--crema);border-bottom:2px solid var(--crema);transform:rotate(-45deg);border-radius:2px}
+  .mark{width:32px;height:32px;flex:0 0 32px;background:var(--oliva);border-radius:0 50% 0 50%;transform:rotate(-45deg);position:relative}
+  .mark::after{content:"";position:absolute;left:15px;top:6px;width:1.5px;height:20px;background:rgba(247,243,233,.55);border-radius:2px;transform:rotate(0deg)}
   .mesa-chip{
     display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;
     background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:8px 14px;min-height:48px;justify-content:center
@@ -151,6 +151,7 @@
   body.bar .mesa-chip span{color:#a4a892}
   body.bar nav.tabs button{background:#1b1e11;border-color:#2f3420;color:#f1efe2}
   body.bar nav.tabs button.on{background:#e9e5d2;border-color:#e9e5d2;color:#15170f}
+  body.bar .wrap{max-width:1000px}
   .ticket{background:#1b1e11;border:1px solid #2f3420;border-radius:var(--r);padding:18px;margin-bottom:14px}
   .ticket.nuevo{border-color:var(--oro)}
   .tk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
