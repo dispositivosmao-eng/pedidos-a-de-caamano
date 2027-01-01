@@ -146,46 +146,66 @@
   footer.pie{padding:26px 0 120px;text-align:center;color:var(--gris);font-size:14px}
   footer.pie a{text-decoration:underline}
 
-  /* ---------- barra ---------- */
-  body.bar{background:#111309;color:#f1efe2}
-  body.bar header.top{background:rgba(17,19,9,.94);border-color:#2a2e1d}
-  body.bar .brand h1{color:#f1efe2}
-  body.bar .brand p{color:#a4a892}
+  /* ---------- barra (ordenador) ---------- */
+  body.bar{background:#0f110a;color:#f1efe2;font-size:18px}
   body.bar .mark .hoja{fill:#e9e5d2}
-  body.bar .mark .vena{stroke:#111309}
-  body.bar .mesa-chip{background:#1b1e11;border-color:#2f3420;color:#f1efe2}
-  body.bar .mesa-chip span{color:#a4a892}
-  body.bar nav.tabs button{background:#1b1e11;border-color:#2f3420;color:#f1efe2}
-  body.bar nav.tabs button.on{background:#e9e5d2;border-color:#e9e5d2;color:#15170f}
-  body.bar .wrap{max-width:1000px}
-  .ticket{background:#1b1e11;border:1px solid #2f3420;border-radius:var(--r);padding:18px;margin-bottom:14px}
-  .ticket.nuevo{border-color:var(--oro)}
-  .tk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .tk-top h2{font-family:ui-serif,Georgia,serif;font-size:29px;margin:0;font-weight:600}
-  .tk-top .hora{font-size:15px;color:#a4a892;text-align:right;line-height:1.3}
-  .tk-items{list-style:none;margin:14px 0 0;padding:0}
-  .tk-items li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #262a19;font-size:18px}
-  .tk-items .q{flex:0 0 34px;height:26px;border-radius:6px;background:#2c3120;color:#f1efe2;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
-  .tk-items .n{flex:1 1 auto;min-width:0}
-  .tk-items .p{white-space:nowrap;font-variant-numeric:tabular-nums;color:#d8d6c4}
-  .tk-total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 12px;font-size:15px;letter-spacing:.1em;color:#a4a892}
-  .tk-total strong{font-size:24px;letter-spacing:0;color:#f1efe2}
-  .tk-btns{display:flex;gap:10px}
-  .tk-btns button{flex:1 1 0;min-height:56px;border-radius:14px;border:1.5px solid #3a4028;background:#232719;color:#f1efe2;font-size:17px;font-weight:700}
-  .tk-btns button.on{background:#e9e5d2;color:#15170f;border-color:#e9e5d2}
-  .tk-btns button.on.servido{background:var(--oro);border-color:var(--oro);color:#1b1e11}
-  .tk-nota{margin-top:12px;background:#232719;border-radius:12px;padding:12px 14px;font-size:16px;color:#e8e5d2}
-  .tk-nota b{display:block;font-size:12px;letter-spacing:.14em;color:#a4a892;margin-bottom:2px}
-  .bar-vacio{color:#a4a892;font-size:17px;padding:40px 0;text-align:center}
-  .caja-mesa{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid #262a19}
-  .caja-mesa .n{flex:1 1 auto;font-size:20px;font-weight:600}
-  .caja-mesa .t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-  .caja-mesa button{border:1.5px solid #3a4028;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;color:#f1efe2;background:#232719}
-  .conectado{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#a4a892}
-  .conectado .punto{background:#7a8a4e}
-  .conectado.off .punto{background:var(--rojo)}
-  .aviso-sonido{font-size:15px;color:#a4a892;display:flex;align-items:center;gap:8px}
-  .aviso-sonido input{width:20px;height:20px}
+  body.bar .mark .vena{stroke:#0f110a}
+  .btop{position:sticky;top:0;z-index:20;background:rgba(15,17,10,.96);border-bottom:1px solid #262a19;backdrop-filter:blur(8px)}
+  .btop-in{max-width:1600px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:22px}
+  .bbrand{display:flex;align-items:center;gap:12px;margin-right:auto}
+  .bbrand h1{font-family:ui-serif,Georgia,serif;font-size:24px;margin:0;font-weight:600;color:#f1efe2;white-space:nowrap}
+  .bbrand p{margin:2px 0 0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#9aa08a}
+  .bmid{display:flex;gap:28px}
+  .bnum{text-align:center;line-height:1.1}
+  .bnum strong{display:block;font-size:26px;font-weight:700}
+  .bnum span{font-size:13px;color:#9aa08a;letter-spacing:.06em}
+  .bnum.alerta strong{color:var(--oro)}
+  .bright{text-align:right;line-height:1.25}
+  .reloj{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+  .conectado{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#9aa08a}
+  .conectado .punto{width:9px;height:9px;border-radius:50%;background:#8ea75a}
+  .conectado.off .punto{background:#c2563f}
+  .btabs{max-width:1600px;margin:0 auto;padding:0 22px 12px;display:flex;align-items:center;gap:10px}
+  .btabs button{font-size:17px;font-weight:700;padding:11px 22px;border-radius:999px;border:1.5px solid #2f3420;background:#171a10;color:#f1efe2}
+  .btabs button.on{background:#e9e5d2;color:#15170f;border-color:#e9e5d2}
+  .btabs .sonido{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:15px;color:#9aa08a}
+  .btabs .sonido input{width:18px;height:18px}
+  .btabs .salir{font-size:15px;color:#9aa08a;text-decoration:underline;margin-left:18px}
+  .tablero{max-width:1600px;margin:0 auto;padding:20px 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+  @media (max-width:980px){ .tablero{grid-template-columns:1fr} }
+  .col{background:#14170e;border:1px solid #262a19;border-radius:18px;padding:14px}
+  .col-top{display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 12px}
+  .col-top h2{font-family:ui-serif,Georgia,serif;font-size:21px;margin:0;font-weight:600;color:#f1efe2}
+  .col-top span{background:#232719;color:#cfcdb8;border-radius:999px;padding:3px 11px;font-size:14px;font-weight:700}
+  .col-vacio{color:#7d826e;font-size:16px;padding:18px 6px;margin:0}
+  .tarjeta{background:#1c2013;border:1px solid #2f3420;border-radius:14px;padding:14px 15px;margin-bottom:12px}
+  .tarjeta.nuevo{border-color:var(--oro);box-shadow:0 0 0 1px rgba(201,169,78,.22)}
+  .tarjeta.servido{opacity:.72}
+  .tj-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .tj-top h3{font-family:ui-serif,Georgia,serif;font-size:27px;margin:0;font-weight:600}
+  .tj-hora{font-size:15px;color:#9aa08a;font-variant-numeric:tabular-nums}
+  .tarjeta ul{list-style:none;margin:10px 0 0;padding:0}
+  .tarjeta li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #262a19;font-size:17px}
+  .tarjeta li:last-child{border-bottom:0}
+  .tarjeta .q{flex:0 0 30px;height:24px;border-radius:6px;background:#2c3120;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .tarjeta .n{flex:1 1 auto;min-width:0}
+  .tarjeta .p{white-space:nowrap;font-variant-numeric:tabular-nums;color:#d8d6c4}
+  .tj-total{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 0;font-size:15px;color:#9aa08a}
+  .tj-total strong{font-size:23px;color:#f1efe2}
+  .tj-btn{width:100%;margin-top:12px;min-height:54px;border-radius:12px;background:#e9e5d2;color:#15170f;font-size:18px;font-weight:700}
+  .tj-btn.servir{background:var(--oro)}
+  .tj-btn.deshecho{background:transparent;border:1.5px solid #3a4028;color:#b9bda8;font-size:15px;font-weight:600;min-height:44px}
+  .cobros{max-width:1000px;margin:0 auto;padding:22px}
+  .cobros table{width:100%;border-collapse:collapse;font-size:19px}
+  .cobros th{text-align:left;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#9aa08a;padding:0 0 10px;font-weight:600}
+  .cobros th.der,.cobros td.der{text-align:right}
+  .cobros td{padding:16px 0;border-top:1px solid #262a19}
+  .cobros td.mesa{font-weight:700;font-size:21px}
+  .cobros td.tot{font-variant-numeric:tabular-nums;font-weight:700;font-size:21px}
+  .cobros button{border:1.5px solid #3a4028;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;color:#f1efe2;background:#232719}
+  .cobros .pie-cobros{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:18px;border-top:1px solid #262a19;font-size:17px;color:#9aa08a}
+  .cobros .pie-cobros strong{font-size:26px;color:#f1efe2}
+  .b-vacio{color:#9aa08a;font-size:18px;padding:44px 0;text-align:center}
 </style>
 </head>
 <body>
@@ -393,7 +413,7 @@ function pintarCliente(){
         <a class="btn btn-google" href="${REST.google}" target="_blank" rel="noopener">
           <span class="etiq"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.6 9.4 6 12 6Z"/></svg><span>Reseña en Google</span></span>
         </a>
-        ${REST.instagram ? `<a class="btn btn-insta" href="${REST.instagram}" target="_blank" rel="noopener"><span class="etiq"><span>Instagram del restaurante</span></span></a>` : ""}
+        ${REST.instagram ? `<a class="btn btn-insta" href="${REST.instagram}" target="_blank" rel="noopener"><span class="etiq"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.4"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor" stroke="none"/></svg><span>A de Caamaño</span></span></a>` : ""}
       </div>
       <p style="margin-top:18px">${REST.nombre} · Boiro<br>Pide desde tu móvil. El pedido llega a la barra con tu número de mesa.</p>
       <p><a href="#barra">Pantalla de barra</a> · v${REST.version}</p>
@@ -449,7 +469,6 @@ function abrirHoja(){
           </div>`;
         }).join("")}
       </div>
-      <input class="nota" id="nota" placeholder="Alguna nota para la cocina (opcional)" value="${store.get("nota","")}">
       <div class="total-linea"><span>Total</span><span>${eur(totalCarrito())}</span></div>
       <button class="btn btn-verde" id="btn-enviar">Enviar a barra</button>
       <div style="height:10px"></div>
@@ -464,11 +483,9 @@ function abrirHoja(){
 }
 
 async function enviarPedido(){
-  const nota = ($("#nota").value || "").trim();
-  store.set("nota", nota);
   const items = Object.entries(carrito).filter(([id,q]) => q>0).map(([id,q]) => { const pl = platoPorId(id); return { n: pl.n, q, p: pl.p }; });
   if (!items.length) return;
-  const pedido = { t:"pedido", id: uid(), mesa, items, nota, ts: Date.now(), estado:"nuevo" };
+  const pedido = { t:"pedido", id: uid(), mesa, items, ts: Date.now(), estado:"nuevo" };
   const ok = MQ.publicar(BASE + "/pedido/" + pedido.id, pedido, true);
   pedido.enviado = ok;
   pedidosMios.unshift(pedido);
@@ -497,7 +514,7 @@ function pintarConfirmacion(pedido, enviado){
       <a class="btn btn-google" href="${REST.google}" target="_blank" rel="noopener">
         <span class="etiq"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.6 9.4 6 12 6Z"/></svg><span>Reseña en Google</span></span>
       </a>
-      ${REST.instagram ? `<a class="btn btn-insta" href="${REST.instagram}" target="_blank" rel="noopener"><span class="etiq"><span>Síguenos en Instagram</span></span></a>` : ""}
+      ${REST.instagram ? `<a class="btn btn-insta" href="${REST.instagram}" target="_blank" rel="noopener"><span class="etiq"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.4"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor" stroke="none"/></svg><span>A de Caamaño</span></span></a>` : ""}
     </div>
 
     <div style="height:18px"></div>
@@ -522,96 +539,107 @@ function actualizarEstado(id){
 
 /* ------------------- vista barra ------------------- */
 let pedidosBarra = store.get("pedidos", []);
-let tabBarra = "barra";
+let tabBarra = "pedidos";
 let sonido = store.get("sonido", true);
 
 function guardarBarra(){ store.set("pedidos", pedidosBarra); }
 
+const COLUMNAS = [
+  { id:"nuevo",      titulo:"Nuevos",         vacio:"Aquí aparecen los pedidos que llegan" },
+  { id:"preparando", titulo:"En preparación", vacio:"Nada en cocina ahora mismo" },
+  { id:"servido",    titulo:"Servidos",       vacio:"Nada servido todavía" }
+];
+
 function pintarBarra(){
   document.body.classList.add("bar");
   const abiertos = pedidosBarra.filter(p => !p.cobrado);
-  const totalMesas = new Set(abiertos.map(p => p.mesa));
+  const mesas = new Set(abiertos.map(p => p.mesa)).size;
+  const nuevos = abiertos.filter(p => (p.estado || "nuevo") === "nuevo").length;
+  const d = new Date();
+  const reloj = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
   app.innerHTML = `
-  <header class="top"><div class="wrap top-in">
-    <div class="brand">
-      ${LOGO}
-      <div><h1>Barra</h1><p>${REST.nombre}</p></div>
+  <header class="btop">
+    <div class="btop-in">
+      <div class="bbrand">${LOGO}<div><h1>${REST.nombre}</h1><p>Pantalla de barra</p></div></div>
+      <div class="bmid">
+        <div class="bnum"><strong>${mesas}</strong><span>${mesas===1?"mesa":"mesas"}</span></div>
+        <div class="bnum"><strong>${abiertos.length}</strong><span>${abiertos.length===1?"pedido":"pedidos"}</span></div>
+        <div class="bnum ${nuevos?"alerta":""}"><strong>${nuevos}</strong><span>${nuevos===1?"nuevo":"nuevos"}</span></div>
+      </div>
+      <div class="bright">
+        <div class="conectado ${MQ.ok?"":"off"}"><span class="punto"></span><span>${MQ.ok?"En directo":"Sin conexión"}</span></div>
+        <div class="reloj">${reloj}</div>
+      </div>
     </div>
-    <div style="text-align:right">
-      <div class="conectado ${MQ.ok?"":"off"}"><span class="punto"></span><span>${MQ.ok?"En directo":"Sin conexión"}</span></div>
-      <div style="font-size:14px;color:#a4a892;margin-top:4px">${totalMesas.size} ${totalMesas.size===1?"mesa":"mesas"} · ${abiertos.length} ${abiertos.length===1?"pedido":"pedidos"}</div>
-    </div>
-  </div></header>
-  <div class="wrap">
-    <nav class="tabs">
-      <button data-tab="barra" class="${tabBarra==="barra"?"on":""}">Barra</button>
-      <button data-tab="caja" class="${tabBarra==="caja"?"on":""}">Caja</button>
-      <button data-tab="carta" class="${tabBarra==="carta"?"on":""}">Carta</button>
+    <nav class="btabs">
+      <button data-tab="pedidos" class="${tabBarra==="pedidos"?"on":""}">Pedidos</button>
+      <button data-tab="cobros" class="${tabBarra==="cobros"?"on":""}">Cobros</button>
+      <label class="sonido"><input type="checkbox" id="chk-sonido" ${sonido?"checked":""}> Aviso sonoro</label>
+      <a class="salir" href="./">Ver como cliente</a>
     </nav>
-    ${tabBarra==="barra" ? vistaBarra() : tabBarra==="caja" ? vistaCaja() : vistaCarta()}
-    <footer class="pie" style="color:#7f836e">
-      <label class="aviso-sonido" style="justify-content:center">
-        <input type="checkbox" id="chk-sonido" ${sonido?"checked":""}> Aviso sonoro al entrar un pedido
-      </label>
-      <p style="margin-top:14px"><a href="./">Ver como cliente</a> · v${REST.version}</p>
-    </footer>
-  </div>`;
+  </header>
+  <main>${tabBarra === "pedidos" ? vistaPedidos() : vistaCobros()}</main>`;
 
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tabBarra = b.dataset.tab; pintarBarra(); });
-  document.querySelectorAll("[data-estado]").forEach(b => b.onclick = () => cambiarEstado(b.dataset.pedido, b.dataset.estado));
+  document.querySelectorAll("[data-avanzar]").forEach(b => b.onclick = () => cambiarEstado(b.dataset.avanzar, b.dataset.estado));
   document.querySelectorAll("[data-cobrar]").forEach(b => b.onclick = () => cobrar(b.dataset.cobrar));
-  const bl = $("#btn-limpiar"); if (bl) bl.onclick = limpiarCobrados;
   const chk = $("#chk-sonido"); if (chk) chk.onchange = () => { sonido = chk.checked; store.set("sonido", sonido); };
+  const bl = $("#btn-limpiar"); if (bl) bl.onclick = limpiarCobrados;
 }
 
-function vistaBarra(){
-  const lista = pedidosBarra.filter(p => !p.cobrado).sort((a,b) => b.ts - a.ts);
-  if (!lista.length) return `<div class="bar-vacio">Todavía no hay pedidos.<br>Cuando un cliente envíe el suyo, aparece aquí al instante.</div>`;
-  return lista.map(p => {
-    const n = p.items.reduce((s,i)=>s+i.q,0);
-    const t = p.items.reduce((s,i)=>s+i.p*i.q,0);
-    return `<article class="ticket ${p.estado==="nuevo"?"nuevo":""}">
-      <div class="tk-top">
-        <h2>Mesa ${p.mesa}</h2>
-        <div class="hora">${hora(p.ts)}<br>${n} ${n===1?"plato":"platos"}</div>
-      </div>
-      <ul class="tk-items">
-        ${p.items.map(i=>`<li><span class="q">${i.q}</span><span class="n">${i.n}</span><span class="p">${eur(i.p*i.q)}</span></li>`).join("")}
-      </ul>
-      <div class="tk-total"><span>TOTAL</span><strong>${eur(t)}</strong></div>
-      <div class="tk-btns">
-        <button data-pedido="${p.id}" data-estado="preparando" class="${p.estado==="preparando"?"on":""}">En preparación</button>
-        <button data-pedido="${p.id}" data-estado="servido" class="${p.estado==="servido"?"on servido":""}">Servido</button>
-      </div>
-      ${p.nota?`<div class="tk-nota"><b>NOTA DEL CLIENTE</b>${p.nota}</div>`:""}
-    </article>`;
-  }).join("");
+function vistaPedidos(){
+  return `<div class="tablero">` + COLUMNAS.map(col => {
+    const lista = pedidosBarra.filter(p => !p.cobrado && (p.estado || "nuevo") === col.id).sort((a,b) => a.ts - b.ts);
+    return `<section class="col">
+      <div class="col-top"><h2>${col.titulo}</h2><span>${lista.length}</span></div>
+      ${lista.length ? lista.map(tarjeta).join("") : `<p class="col-vacio">${col.vacio}</p>`}
+    </section>`;
+  }).join("") + `</div>`;
 }
 
-function vistaCaja(){
+function tarjeta(p){
+  const n = p.items.reduce((s,i) => s + i.q, 0);
+  const t = p.items.reduce((s,i) => s + i.p * i.q, 0);
+  const estado = p.estado || "nuevo";
+  const accion = estado === "nuevo"
+    ? `<button class="tj-btn" data-avanzar="${p.id}" data-estado="preparando">Empezar</button>`
+    : estado === "preparando"
+      ? `<button class="tj-btn servir" data-avanzar="${p.id}" data-estado="servido">Servido</button>`
+      : `<button class="tj-btn deshecho" data-avanzar="${p.id}" data-estado="preparando">Volver a preparación</button>`;
+  return `<article class="tarjeta ${estado}">
+    <div class="tj-top"><h3>Mesa ${p.mesa}</h3><span class="tj-hora">${hora(p.ts)}</span></div>
+    <ul>${p.items.map(i => `<li><span class="q">${i.q}</span><span class="n">${i.n}</span><span class="p">${eur(i.p * i.q)}</span></li>`).join("")}</ul>
+    <div class="tj-total"><span>${n} ${n===1?"plato":"platos"}</span><strong>${eur(t)}</strong></div>
+    ${accion}
+  </article>`;
+}
+
+function vistaCobros(){
   const abiertos = pedidosBarra.filter(p => !p.cobrado);
   const porMesa = {};
-  abiertos.forEach(p => { porMesa[p.mesa] = (porMesa[p.mesa]||0) + p.items.reduce((s,i)=>s+i.p*i.q,0); });
-  const mesas = Object.keys(porMesa).sort((a,b)=>a-b);
+  abiertos.forEach(p => { porMesa[p.mesa] = (porMesa[p.mesa] || 0) + p.items.reduce((s,i) => s + i.p * i.q, 0); });
+  const lista = Object.keys(porMesa).sort((a,b) => a - b);
+  const total = lista.reduce((s,m) => s + porMesa[m], 0);
   const cobrados = pedidosBarra.filter(p => p.cobrado).length;
-  const limpiar = cobrados ? `<div style="margin-top:18px"><button class="btn" style="border:1.5px solid #3a4028;color:#f1efe2;font-size:16px" id="btn-limpiar">Borrar ${cobrados} ${cobrados===1?"cuenta cobrada":"cuentas cobradas"}</button></div>` : "";
-  if (!mesas.length) return `<div class="bar-vacio">No hay cuentas abiertas.</div>` + limpiar;
-  return mesas.map(m => `<div class="caja-mesa">
-    <div class="n">Mesa ${m}</div>
-    <div class="t">${eur(porMesa[m])}</div>
-    <button data-cobrar="${m}">Cobrado</button>
-  </div>`).join("") + limpiar;
-}
-
-function vistaCarta(){
-  return CARTA.map(c => `
-    <div style="margin:22px 0 6px;font-family:ui-serif,Georgia,serif;font-size:22px">${c.cat}</div>
-    <ul class="platos" style="border-color:#2a2e1d">
-      ${c.items.map(i=>`<li style="border-color:#2a2e1d"><div class="plato" style="min-height:56px">
-        <span class="txt"><span class="n" style="font-size:18px">${i.n}</span></span>
-        <span class="precio" style="font-size:18px">${eur(i.p)}</span>
-      </div></li>`).join("")}
-    </ul>`).join("");
+  const limpiar = cobrados ? `<button id="btn-limpiar">Borrar ${cobrados} ${cobrados===1?"cuenta cobrada":"cuentas cobradas"}</button>` : "";
+  if (!lista.length) return `<div class="cobros"><p class="b-vacio">No hay cuentas abiertas.</p><div class="pie-cobros"><span></span>${limpiar}</div></div>`;
+  return `<div class="cobros">
+    <table>
+      <thead><tr><th>Mesa</th><th>Pedidos</th><th class="der">Total</th><th></th></tr></thead>
+      <tbody>
+        ${lista.map(m => {
+          const n = abiertos.filter(p => String(p.mesa) === String(m)).length;
+          return `<tr>
+            <td class="mesa">Mesa ${m}</td>
+            <td>${n} ${n===1?"pedido":"pedidos"}</td>
+            <td class="der tot">${eur(porMesa[m])}</td>
+            <td class="der"><button data-cobrar="${m}">Cobrado</button></td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    <div class="pie-cobros"><span>Total en mesas <strong>${eur(total)}</strong></span>${limpiar}</div>
+  </div>`;
 }
 
 function cambiarEstado(id, estado){
