@@ -166,8 +166,7 @@
   .conectado .punto{width:9px;height:9px;border-radius:50%;background:#8ea75a}
   .conectado.off .punto{background:#c2563f}
   .btabs{max-width:1600px;margin:0 auto;padding:0 22px 12px;display:flex;align-items:center;gap:10px}
-  .btabs button{font-size:17px;font-weight:700;padding:11px 22px;border-radius:999px;border:1.5px solid #2f3420;background:#171a10;color:#f1efe2}
-  .btabs button.on{background:#e9e5d2;color:#15170f;border-color:#e9e5d2}
+  .btabs .btitulo{font-family:ui-serif,Georgia,serif;font-size:19px;color:#e9e5d2}
   .btabs .sonido{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:15px;color:#9aa08a}
   .btabs .sonido input{width:18px;height:18px}
   .btabs .salir{font-size:15px;color:#9aa08a;text-decoration:underline;margin-left:18px}
@@ -190,21 +189,10 @@
   .tarjeta .q{flex:0 0 30px;height:24px;border-radius:6px;background:#2c3120;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
   .tarjeta .n{flex:1 1 auto;min-width:0}
   .tarjeta .p{white-space:nowrap;font-variant-numeric:tabular-nums;color:#d8d6c4}
-  .tj-total{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 0;font-size:15px;color:#9aa08a}
-  .tj-total strong{font-size:23px;color:#f1efe2}
+  .tj-total{padding:12px 0 0;font-size:15px;color:#9aa08a}
   .tj-btn{width:100%;margin-top:12px;min-height:54px;border-radius:12px;background:#e9e5d2;color:#15170f;font-size:18px;font-weight:700}
   .tj-btn.servir{background:var(--oro)}
   .tj-btn.deshecho{background:transparent;border:1.5px solid #3a4028;color:#b9bda8;font-size:15px;font-weight:600;min-height:44px}
-  .cobros{max-width:1000px;margin:0 auto;padding:22px}
-  .cobros table{width:100%;border-collapse:collapse;font-size:19px}
-  .cobros th{text-align:left;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#9aa08a;padding:0 0 10px;font-weight:600}
-  .cobros th.der,.cobros td.der{text-align:right}
-  .cobros td{padding:16px 0;border-top:1px solid #262a19}
-  .cobros td.mesa{font-weight:700;font-size:21px}
-  .cobros td.tot{font-variant-numeric:tabular-nums;font-weight:700;font-size:21px}
-  .cobros button{border:1.5px solid #3a4028;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;color:#f1efe2;background:#232719}
-  .cobros .pie-cobros{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:18px;border-top:1px solid #262a19;font-size:17px;color:#9aa08a}
-  .cobros .pie-cobros strong{font-size:26px;color:#f1efe2}
   .b-vacio{color:#9aa08a;font-size:18px;padding:44px 0;text-align:center}
   .entrada{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
   .entrada-caja{width:100%;max-width:420px;background:#171a10;border:1px solid #2f3420;border-radius:18px;padding:26px}
@@ -380,18 +368,18 @@ const Nube = {
     MQ.conectar(BASE + "/#", (topic, m) => {
       const p = (topic || "").split("/");
       const tipo = p[2], id = p[3];
-      if (tipo === "pedido" && m && m.id) this.onMsg({ tipo:"pedido", id, datos:m });
-      else if (tipo === "estado" && m) this.onMsg({ tipo:"estado", id, datos:m });
-      else if (tipo === "cobrado" && m) this.onMsg({ tipo:"cobrado", id, datos:m });
+      if (tipo === "pedido" && id) this.onMsg({ tipo:"pedido", id, datos:(m && m.id ? m : null) });
+      else if (tipo === "estado" && id) this.onMsg({ tipo:"estado", id, datos:(m || null) });
       else if (tipo === "sync" && !barra) this.onMsg({ tipo:"sync" });
     }, v => { this.ok = v; onEstado(v); });
   },
   pedido(p){ return USA_FIREBASE ? FB.escribir("pedidos/" + p.id, p) : MQ.publicar(BASE + "/pedido/" + p.id, p, true); },
   estado(id, e){ return USA_FIREBASE ? FB.escribir("estados/" + id, { e, ts: Date.now() }) : MQ.publicar(BASE + "/estado/" + id, { e, ts: Date.now() }, true); },
-  cobrado(id){ return USA_FIREBASE ? FB.escribir("cobrados/" + id, { ts: Date.now() }) : MQ.publicar(BASE + "/cobrado/" + id, { ts: Date.now() }, true); },
-  limpiar(ids){
-    if (!USA_FIREBASE){ ids.forEach(id => { MQ.publicar(BASE + "/pedido/" + id, "", true); MQ.publicar(BASE + "/estado/" + id, "", true); MQ.publicar(BASE + "/cobrado/" + id, "", true); }); return; }
-    ids.forEach(id => { FB.borrar("pedidos/" + id); FB.borrar("estados/" + id); FB.borrar("cobrados/" + id); });
+  quitar(id){
+    if (USA_FIREBASE){ FB.borrar("pedidos/" + id); FB.borrar("estados/" + id); return true; }
+    MQ.publicar(BASE + "/pedido/" + id, "", true);
+    MQ.publicar(BASE + "/estado/" + id, "", true);
+    return true;
   }
 };
 
@@ -419,7 +407,7 @@ const FB = {
   cerrarTodo(){ this.streams.forEach(es => { try { es.close(); } catch(e){} }); this.streams = []; },
   abrirTodo(){
     this.cerrarTodo();
-    const rutas = this.nube.barra ? ["pedidos","estados","cobrados"] : ["estados"];
+    const rutas = this.nube.barra ? ["pedidos","estados"] : ["estados"];
     rutas.forEach(r => this.abrir(r));
   },
   abrir(ruta){
@@ -430,10 +418,10 @@ const FB = {
     es.addEventListener("open", () => { this.nube.ok = true; this.nube.marcarEstado(true); });
     const procesar = ev => {
       let d; try { d = JSON.parse(ev.data); } catch(e){ return; }
-      const tipo = ruta === "pedidos" ? "pedido" : ruta === "estados" ? "estado" : "cobrado";
+      const tipo = ruta === "pedidos" ? "pedido" : "estado";
       const path = d.path || "/";
       const id = path.split("/").filter(Boolean)[0];
-      if (id){ if (d.data) this.nube.onMsg({ tipo, id, datos: d.data }); return; }
+      if (id){ this.nube.onMsg({ tipo, id, datos: d.data || null }); return; }
       Object.keys(d.data || {}).forEach(k => this.nube.onMsg({ tipo, id: k, datos: d.data[k] }));
     };
     es.addEventListener("put", procesar);
@@ -470,7 +458,7 @@ let catActiva = 0;
 
 function pintarCliente(){
   document.body.classList.remove("bar");
-  const n = nCarrito(), t = totalCarrito();
+  const n = nCarrito();
   app.innerHTML = `
   <header class="top"><div class="wrap top-in">
     <div class="brand">
@@ -516,8 +504,8 @@ function pintarCliente(){
   <div class="cartbar ${n?"on":""}" id="cartbar">
     <div class="in">
       <div class="res">
-        <div class="lbl">Mesa ${mesa} · tu cuenta</div>
-        <div class="tot">${n} ${n===1?"plato":"platos"} · ${eur(t)}</div>
+        <div class="lbl">Mesa ${mesa}</div>
+        <div class="tot">${n} ${n===1?"plato":"platos"}</div>
       </div>
       <button class="btn btn-verde" id="btn-ver" style="width:auto;flex:0 0 auto">Ver pedido</button>
     </div>
@@ -556,13 +544,11 @@ function abrirHoja(){
         ${entradas.map(([id,q])=>{
           const pl = platoPorId(id);
           return `<div class="linea-pedido">
-            <div class="n">${pl.n}<span class="u">${eur(pl.p)} por unidad</span></div>
+            <div class="n">${pl.n}</div>
             <div class="paso"><button data-menos="${id}">−</button><span>${q}</span><button data-mas="${id}">+</button></div>
-            <div class="p">${eur(pl.p*q)}</div>
           </div>`;
         }).join("")}
       </div>
-      <div class="total-linea"><span>Total</span><span>${eur(totalCarrito())}</span></div>
       <button class="btn btn-verde" id="btn-enviar">Enviar a barra</button>
       <div style="height:10px"></div>
       <button class="btn btn-claro" id="btn-seguir">Seguir mirando la carta</button>
@@ -593,12 +579,11 @@ async function enviarPedido(){
 const okBox = $("#ok");
 function pintarConfirmacion(pedido, enviado){
   const n = pedido.items.reduce((s,i)=>s+i.q,0);
-  const t = pedido.items.reduce((s,i)=>s+i.p*i.q,0);
   okBox.innerHTML = `
   <div class="in">
     <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fdfcf6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
     <h2>Pedido enviado</h2>
-    <p class="res">Mesa ${pedido.mesa} · ${n} ${n===1?"plato":"platos"} · ${eur(t)}</p>
+    <p class="res">Mesa ${pedido.mesa} · ${n} ${n===1?"plato":"platos"}</p>
     <div class="estado-chip"><span class="punto" id="punto-estado"></span><span id="txt-estado">${enviado?"En la barra":"Guardado en este móvil"}</span></div>
 
     <div class="reseña">
@@ -632,7 +617,6 @@ function actualizarEstado(id){
 
 /* ------------------- vista barra ------------------- */
 let pedidosBarra = store.get("pedidos", []);
-let tabBarra = "pedidos";
 let sonido = store.get("sonido", true);
 
 function guardarBarra(){ store.set("pedidos", pedidosBarra); }
@@ -645,9 +629,8 @@ const COLUMNAS = [
 
 function pintarBarra(){
   document.body.classList.add("bar");
-  const abiertos = pedidosBarra.filter(p => !p.cobrado);
-  const mesas = new Set(abiertos.map(p => p.mesa)).size;
-  const nuevos = abiertos.filter(p => (p.estado || "nuevo") === "nuevo").length;
+  const mesas = new Set(pedidosBarra.map(p => p.mesa)).size;
+  const nuevos = pedidosBarra.filter(p => (p.estado || "nuevo") === "nuevo").length;
   const d = new Date();
   const reloj = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
   app.innerHTML = `
@@ -656,7 +639,7 @@ function pintarBarra(){
       <div class="bbrand">${LOGO}<div><h1>${REST.nombre}</h1><p>Pantalla de barra</p></div></div>
       <div class="bmid">
         <div class="bnum"><strong>${mesas}</strong><span>${mesas===1?"mesa":"mesas"}</span></div>
-        <div class="bnum"><strong>${abiertos.length}</strong><span>${abiertos.length===1?"pedido":"pedidos"}</span></div>
+        <div class="bnum"><strong>${pedidosBarra.length}</strong><span>${pedidosBarra.length===1?"pedido":"pedidos"}</span></div>
         <div class="bnum ${nuevos?"alerta":""}"><strong>${nuevos}</strong><span>${nuevos===1?"nuevo":"nuevos"}</span></div>
       </div>
       <div class="bright">
@@ -665,24 +648,21 @@ function pintarBarra(){
       </div>
     </div>
     <nav class="btabs">
-      <button data-tab="pedidos" class="${tabBarra==="pedidos"?"on":""}">Pedidos</button>
-      <button data-tab="cobros" class="${tabBarra==="cobros"?"on":""}">Cobros</button>
+      <span class="btitulo">Pedidos</span>
       <label class="sonido"><input type="checkbox" id="chk-sonido" ${sonido?"checked":""}> Aviso sonoro</label>
       <a class="salir" href="./">Ver como cliente</a>
     </nav>
   </header>
-  <main>${tabBarra === "pedidos" ? vistaPedidos() : vistaCobros()}</main>`;
+  <main>${vistaPedidos()}</main>`;
 
-  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tabBarra = b.dataset.tab; pintarBarra(); });
   document.querySelectorAll("[data-avanzar]").forEach(b => b.onclick = () => cambiarEstado(b.dataset.avanzar, b.dataset.estado));
-  document.querySelectorAll("[data-cobrar]").forEach(b => b.onclick = () => cobrar(b.dataset.cobrar));
+  document.querySelectorAll("[data-quitar]").forEach(b => b.onclick = () => quitarPedido(b.dataset.quitar));
   const chk = $("#chk-sonido"); if (chk) chk.onchange = () => { sonido = chk.checked; store.set("sonido", sonido); };
-  const bl = $("#btn-limpiar"); if (bl) bl.onclick = limpiarCobrados;
 }
 
 function vistaPedidos(){
   return `<div class="tablero">` + COLUMNAS.map(col => {
-    const lista = pedidosBarra.filter(p => !p.cobrado && (p.estado || "nuevo") === col.id).sort((a,b) => a.ts - b.ts);
+    const lista = pedidosBarra.filter(p => (p.estado || "nuevo") === col.id).sort((a,b) => a.ts - b.ts);
     return `<section class="col">
       <div class="col-top"><h2>${col.titulo}</h2><span>${lista.length}</span></div>
       ${lista.length ? lista.map(tarjeta).join("") : `<p class="col-vacio">${col.vacio}</p>`}
@@ -692,47 +672,18 @@ function vistaPedidos(){
 
 function tarjeta(p){
   const n = p.items.reduce((s,i) => s + i.q, 0);
-  const t = p.items.reduce((s,i) => s + i.p * i.q, 0);
   const estado = p.estado || "nuevo";
   const accion = estado === "nuevo"
     ? `<button class="tj-btn" data-avanzar="${p.id}" data-estado="preparando">Empezar</button>`
     : estado === "preparando"
       ? `<button class="tj-btn servir" data-avanzar="${p.id}" data-estado="servido">Servido</button>`
-      : `<button class="tj-btn deshecho" data-avanzar="${p.id}" data-estado="preparando">Volver a preparación</button>`;
+      : `<button class="tj-btn deshecho" data-quitar="${p.id}">Quitar de la pantalla</button>`;
   return `<article class="tarjeta ${estado}">
     <div class="tj-top"><h3>Mesa ${p.mesa}</h3><span class="tj-hora">${hora(p.ts)}</span></div>
-    <ul>${p.items.map(i => `<li><span class="q">${i.q}</span><span class="n">${i.n}</span><span class="p">${eur(i.p * i.q)}</span></li>`).join("")}</ul>
-    <div class="tj-total"><span>${n} ${n===1?"plato":"platos"}</span><strong>${eur(t)}</strong></div>
+    <ul>${p.items.map(i => `<li><span class="q">${i.q}</span><span class="n">${i.n}</span></li>`).join("")}</ul>
+    <div class="tj-total"><span>${n} ${n===1?"plato":"platos"}</span></div>
     ${accion}
   </article>`;
-}
-
-function vistaCobros(){
-  const abiertos = pedidosBarra.filter(p => !p.cobrado);
-  const porMesa = {};
-  abiertos.forEach(p => { porMesa[p.mesa] = (porMesa[p.mesa] || 0) + p.items.reduce((s,i) => s + i.p * i.q, 0); });
-  const lista = Object.keys(porMesa).sort((a,b) => a - b);
-  const total = lista.reduce((s,m) => s + porMesa[m], 0);
-  const cobrados = pedidosBarra.filter(p => p.cobrado).length;
-  const limpiar = cobrados ? `<button id="btn-limpiar">Borrar ${cobrados} ${cobrados===1?"cuenta cobrada":"cuentas cobradas"}</button>` : "";
-  if (!lista.length) return `<div class="cobros"><p class="b-vacio">No hay cuentas abiertas.</p><div class="pie-cobros"><span></span>${limpiar}</div></div>`;
-  return `<div class="cobros">
-    <table>
-      <thead><tr><th>Mesa</th><th>Pedidos</th><th class="der">Total</th><th></th></tr></thead>
-      <tbody>
-        ${lista.map(m => {
-          const n = abiertos.filter(p => String(p.mesa) === String(m)).length;
-          return `<tr>
-            <td class="mesa">Mesa ${m}</td>
-            <td>${n} ${n===1?"pedido":"pedidos"}</td>
-            <td class="der tot">${eur(porMesa[m])}</td>
-            <td class="der"><button data-cobrar="${m}">Cobrado</button></td>
-          </tr>`;
-        }).join("")}
-      </tbody>
-    </table>
-    <div class="pie-cobros"><span>Total en mesas <strong>${eur(total)}</strong></span>${limpiar}</div>
-  </div>`;
 }
 
 function cambiarEstado(id, estado){
@@ -741,24 +692,21 @@ function cambiarEstado(id, estado){
   Nube.estado(id, estado);
 }
 
-function cobrar(mesa){
-  const ids = pedidosBarra.filter(p => !p.cobrado && String(p.mesa) === String(mesa)).map(p => p.id);
-  pedidosBarra.forEach(p => { if (ids.includes(p.id)) p.cobrado = true; });
+function quitarPedido(id){
+  pedidosBarra = pedidosBarra.filter(p => p.id !== id);
   guardarBarra(); pintarBarra();
-  ids.forEach(id => Nube.cobrado(id));
-}
-
-function limpiarCobrados(){
-  const ids = pedidosBarra.filter(p => p.cobrado).map(p => p.id);
-  Nube.limpiar(ids);
-  pedidosBarra = pedidosBarra.filter(p => !p.cobrado);
-  guardarBarra(); pintarBarra();
+  Nube.quitar(id);
 }
 
 /* ------------------- mensajes que llegan ------------------- */
 let cargando = false;
 function recibir(ev){
   if (!ev) return;
+  if (ev.tipo === "pedido" && !ev.datos){
+    const i = pedidosBarra.findIndex(p => p.id === ev.id);
+    if (i >= 0){ pedidosBarra.splice(i, 1); guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
+    return;
+  }
   if (ev.tipo === "pedido" && ev.datos && ev.datos.id){
     if (!pedidosBarra.find(p => p.id === ev.datos.id)){
       pedidosBarra.push(ev.datos); guardarBarra();
@@ -771,10 +719,6 @@ function recibir(ev){
     if (pb){ pb.estado = ev.datos.e; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
     const pm = pedidosMios.find(p => p.id === ev.id);
     if (pm){ pm.estado = ev.datos.e; store.set("mios", pedidosMios); actualizarEstado(ev.id); }
-  }
-  if (ev.tipo === "cobrado" && ev.datos){
-    const p = pedidosBarra.find(x => x.id === ev.id);
-    if (p){ p.cobrado = true; guardarBarra(); if (document.body.classList.contains("bar")) pintarBarra(); }
   }
   if (ev.tipo === "sync" && !esBarra()){
     pedidosMios.filter(p => p.enviado && Date.now() - p.ts < 6 * 3600 * 1000)
